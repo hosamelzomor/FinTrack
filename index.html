@@ -906,6 +906,7 @@
       <button class="gt-btn" id="btn-lang-toggle" data-tip="English"><span>🌐</span></button>
       <button class="gt-btn" id="btn-theme-toggle" data-tip="Light Mode"><span>☀</span></button>
       <button class="gt-btn" id="gt-drive-status" data-tip="Google Drive: not connected"><span>☁</span><span class="gt-dot" id="gt-drive-dot"></span></button>
+      <span id="gt-sync-label" style="font-size:11px;align-self:center;display:none;"></span>
       <button class="gt-btn" id="btn-connect-drive" data-tip="Connect Google Drive"><span>🔗</span></button>
       <button class="gt-btn" id="btn-export" data-tip="Export backup (JSON)"><span>⬇</span></button>
       <button class="gt-btn" id="btn-import" data-tip="Import backup"><span>⬆</span></button>
@@ -921,6 +922,9 @@
 
       <div class="grid cols-3" id="dash-cards"></div>
       <div class="grid cols-2" id="dash-month-cards" style="margin-top:16px;"></div>
+
+      <div class="section-title" id="dash-quick-title">Quick Add</div>
+      <div id="dash-quick-list" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;"></div>
 
       <div class="grid cols-2" style="margin-top:16px;">
         <div>
@@ -1653,7 +1657,7 @@ function loadDB(){
   }
   return seedDB();
 }
-function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); queueDrivePush(); }
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); try{ localStorage.setItem('fintrack_dirty','1'); }catch(e){} queueDrivePush(); }
 function saveLocalOnly(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
 
 function uid(prefix){ return prefix + '_' + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4); }
@@ -2665,9 +2669,9 @@ async function driveDownload(fileId){
   return res.json();
 }
 
-async function driveCreate(content){
+async function driveCreate(content, nameOverride){
   const boundary = 'fintrack_' + Date.now();
-  const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+  const metadata = { name: nameOverride || DRIVE_FILE_NAME, mimeType: 'application/json' };
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
     `--${boundary}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(content)}\r\n` +
@@ -2689,6 +2693,41 @@ async function driveUpdate(fileId, content){
     body: JSON.stringify(content)
   });
   if(!res.ok) throw new Error('Drive update failed (' + res.status + ')');
+}
+
+
+// ===== Automatic Drive backups + sync bookkeeping (added 2026-12-07) =====
+const BACKUP_PREFIX = 'fintrack-backup-';
+async function driveListBackups(){
+  const q = encodeURIComponent(`name contains '${BACKUP_PREFIX}' and trashed=false`);
+  const res = await driveApiFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=createdTime desc&fields=files(id,name,createdTime)`);
+  if(!res.ok) throw new Error('Drive backup list failed (' + res.status + ')');
+  const data = await res.json();
+  return data.files || [];
+}
+async function driveBackupNow(manual){
+  if(!driveAccessToken){ if(manual) throw new Error('Not connected'); return; }
+  const todayName = BACKUP_PREFIX + todayLocalISO() + '.json';
+  const list = await driveListBackups();
+  if(!manual && list.some(f=>f.name===todayName)) return;
+  await driveCreate(DB, todayName);
+  try{ localStorage.setItem('fintrack_last_backup', new Date().toISOString()); }catch(e){}
+  const fresh = await driveListBackups();
+  for(const extra of fresh.slice(10)){
+    try{ await driveApiFetch(`https://www.googleapis.com/drive/v3/files/${extra.id}`, {method:'DELETE'}); }catch(e){}
+  }
+  if(manual) toast(LANG==='ar' ? 'اتعملت نسخة احتياطية على Drive \u2713' : 'Backup saved to Drive \u2713');
+}
+function maybeDriveBackup(){
+  try{
+    const last = localStorage.getItem('fintrack_last_backup');
+    if(!last || (Date.now() - new Date(last).getTime()) > 24*3600*1000){
+      driveBackupNow(false).catch(e=>console.error('Auto backup failed:', e));
+    }
+  }catch(e){}
+}
+function markSyncedClean(){
+  try{ localStorage.removeItem('fintrack_dirty'); localStorage.setItem('fintrack_last_sync', new Date().toISOString()); }catch(e){}
 }
 
 // First connection: pull remote if it already exists (so a second device
@@ -2717,6 +2756,8 @@ async function drivePullOverwriteLocal(){
   DB = migrateDB(remote);
   saveLocalOnly();
   renderAll();
+  try{ const f = await driveFindFile(); if(f) driveLastRemoteModified = f.modifiedTime || null; }catch(e){}
+  markSyncedClean();
   toast(LANG==='ar'?'تم جلب البيانات من Drive':'Pulled from Google Drive');
 }
 
@@ -2724,16 +2765,34 @@ async function drivePushNow(){
   if(!driveAccessToken) throw new Error('Not connected');
   if(!driveFileId){ driveFileId = await driveCreate(DB); }
   else{ await driveUpdate(driveFileId, DB); }
+  try{ const f = await driveFindFile(); if(f) driveLastRemoteModified = f.modifiedTime || driveLastRemoteModified; }catch(e){}
+  markSyncedClean();
+  maybeDriveBackup();
   toast(LANG==='ar'?'تم رفع البيانات على Drive':'Pushed to Google Drive');
 }
 
 // Debounced background push, called from saveDB() on every local change.
 function queueDrivePush(){
-  if(!driveAccessToken || !driveFileId) return;
+  if(!driveAccessToken || !driveFileId){ updateSyncStatus(driveAccessToken ? 'syncing' : 'disconnected'); return; }
   updateSyncStatus('syncing');
   clearTimeout(pushTimer);
   pushTimer = setTimeout(async ()=>{
-    try{ await driveUpdate(driveFileId, DB); updateSyncStatus('connected'); }
+    try{
+      // Conflict guard (added 2026-12-07): if the Drive copy changed since we
+      // last saw it (another device or an external edit), never overwrite it
+      // silently — stop and let the user choose Pull or Push in Drive settings.
+      const remoteFile = await driveFindFile();
+      if(remoteFile && driveLastRemoteModified && remoteFile.modifiedTime && remoteFile.modifiedTime !== driveLastRemoteModified){
+        updateSyncStatus('conflict');
+        toast(LANG==='ar' ? '⚠️ نسخة Drive اتغيرت من مكان تاني — افتح إعدادات Drive واختار جلب أو رفع بنفسك عشان متضيعش بيانات' : '⚠️ The Drive copy changed elsewhere — open Drive settings and choose Pull or Push yourself so nothing is lost');
+        return;
+      }
+      await driveUpdate(driveFileId, DB);
+      const f2 = await driveFindFile(); if(f2) driveLastRemoteModified = f2.modifiedTime || driveLastRemoteModified;
+      markSyncedClean();
+      updateSyncStatus('connected');
+      maybeDriveBackup();
+    }
     catch(e){
       console.error(e);
       toast(LANG==='ar' ? 'تعذّرت مزامنة Drive — قد تحتاج لإعادة الاتصال من إعدادات Drive' : 'Drive sync failed — you may need to reconnect via Drive settings');
@@ -2743,17 +2802,37 @@ function queueDrivePush(){
 }
 
 function updateSyncStatus(state){
-  const syncTexts = {connected:t('sync_connected'),syncing:t('sync_syncing'),error:t('sync_error'),disconnected:t('sync_not_connected')};
+  const syncTexts = {connected:t('sync_connected'),syncing:t('sync_syncing'),error:t('sync_error'),disconnected:t('sync_not_connected'),conflict:tt('Google Drive: تعارض — نسخة Drive أحدث','Google Drive: conflict — Drive copy is newer')};
   const btn = document.getElementById('gt-drive-status');
   if(!btn) return;
-  btn.className = 'gt-btn' + (state==='connected' ? ' connected' : state==='syncing' ? ' syncing' : state==='error' ? ' error' : '');
+  btn.className = 'gt-btn' + (state==='connected' ? ' connected' : state==='syncing' ? ' syncing' : (state==='error'||state==='conflict') ? ' error' : '');
   const labels = {
     connected: syncTexts['connected'],
     syncing: syncTexts['syncing'],
     error: syncTexts['error'],
-    disconnected: syncTexts['disconnected']
+    disconnected: syncTexts['disconnected'],
+    conflict: syncTexts['conflict']
   };
   btn.dataset.tip = labels[state] || labels.disconnected;
+  // Visible status text next to the cloud icon (added 2026-12-07): last sync
+  // time, or a red warning when local changes are not synced yet.
+  const lbl = document.getElementById('gt-sync-label');
+  if(lbl){
+    let txt = '', warn = false;
+    let lastSync = null, dirty = false;
+    try{ lastSync = localStorage.getItem('fintrack_last_sync'); dirty = localStorage.getItem('fintrack_dirty')==='1'; }catch(e){}
+    if(state==='connected'){
+      if(dirty){ txt = tt('Drive: تغييرات لسه متزامنتش','Drive: unsynced changes'); warn = true; }
+      else txt = 'Drive \u2713' + (lastSync ? ' ' + new Date(lastSync).toLocaleTimeString(LANG==='ar'?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'}) : '');
+    }
+    else if(state==='syncing'){ txt = tt('بيزامن…','Syncing…'); }
+    else if(state==='conflict'){ txt = tt('⚠️ تعارض نسخ','⚠️ Version conflict'); warn = true; }
+    else if(state==='error'){ txt = tt('⚠️ خطأ مزامنة','⚠️ Sync error'); warn = true; }
+    else if(state==='disconnected' && dirty){ txt = tt('⚠️ تغييرات غير متزامنة','⚠️ Unsynced changes'); warn = true; }
+    lbl.textContent = txt;
+    lbl.style.color = warn ? 'var(--negative)' : 'var(--text-faint)';
+    lbl.style.display = txt ? '' : 'none';
+  }
 }
 
 document.getElementById('btn-connect-drive')?.addEventListener('click', ()=>{
@@ -2996,7 +3075,7 @@ function renderDashboard(){
     if(!d.renewalDate) return;
     const veh = vehicleById(d.vehicleId);
     const days = Math.ceil((new Date(d.renewalDate) - new Date()) / 86400000);
-    if(days <= 30) dueItems.push({label:tt(`${veh?veh.name:'مركبة'} — تجديد ${d.docType}`, `${veh?veh.name:'Vehicle'} — ${d.docType} renewal`), date:d.renewalDate, days, kind:'document'});
+    if(days <= 90) dueItems.push({label:tt(`${veh?veh.name:'مركبة'} — تجديد ${d.docType}`, `${veh?veh.name:'Vehicle'} — ${d.docType} renewal`), date:d.renewalDate, days, kind:'document'});
   });
   DB.vehicles.forEach(v=>{
     const oilStatus = vehicleOilDueStatus(v.id);
@@ -3028,6 +3107,11 @@ function renderDashboard(){
     }
   });
   dueItems.sort((a,b)=>a.days-b.days);
+  const dueTitleEl = document.getElementById('dash-due-title');
+  if(dueTitleEl){
+    const urgent = dueItems.filter(d=>d.days<=7).length;
+    dueTitleEl.innerHTML = t('dash_due_soon') + (urgent ? ` <span class="tag expense">${urgent}</span>` : '');
+  }
   document.getElementById('dash-due-list').innerHTML = dueItems.length ? dueItems.map(d=>`
     <div class="card" style="margin-bottom:10px;padding:12px 14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -3036,6 +3120,42 @@ function renderDashboard(){
       </div>
       <div style="font-size:11.5px;color:var(--text-faint);margin-top:4px;">${fmtDate(d.date)}</div>
     </div>`).join('') : `<div class="empty" style="border:1px solid var(--border);border-radius:10px;">${t('empty_due_soon')}</div>`;
+
+  // Quick Add (added 2026-12-07): one-tap recurring entries — commitment
+  // installments record immediately after a confirm; fuel opens the
+  // transaction form pre-filled with the fuel category.
+  const quickTitleEl = document.getElementById('dash-quick-title');
+  if(quickTitleEl) quickTitleEl.textContent = tt('إضافة سريعة','Quick Add');
+  const quickEl = document.getElementById('dash-quick-list');
+  if(quickEl){
+    const chips = [];
+    DB.commitments.filter(c=>c.status!=='completed' && c.installmentAmount).forEach(c=>{
+      if(commitmentPayments(c.id).length >= (c.totalInstallments||Infinity)) return;
+      chips.push(`<button type="button" class="btn secondary sm" data-quick-commit="${c.id}">⚡ ${c.name} — ${fmtMoney(c.installmentAmount)}</button>`);
+    });
+    chips.push(`<button type="button" class="btn secondary sm" data-quick-cat="cat_car_fuel">⛽ ${tt('بنزين العربية','Car fuel')}</button>`);
+    chips.push(`<button type="button" class="btn secondary sm" data-quick-cat="cat_scooter_fuel">🛵 ${tt('بنزين السكوتر','Scooter fuel')}</button>`);
+    quickEl.innerHTML = chips.join('');
+    quickEl.querySelectorAll('[data-quick-commit]').forEach(btn=>btn.addEventListener('click', ()=>{
+      const c = DB.commitments.find(x=>x.id===btn.dataset.quickCommit);
+      if(!c) return;
+      if(!confirm(tt(`تسجيل دفعة ${c.name} بمبلغ ${fmtMoney(c.installmentAmount)} النهاردة؟`, `Record today's ${c.name} payment of ${fmtMoney(c.installmentAmount)}?`))) return;
+      const pays = commitmentPayments(c.id).map(p=>DB.transactions.find(t=>t.id===p.linkedTransactionId)).filter(Boolean);
+      let lastAcc = pays.length ? pays[pays.length-1].accountId : null;
+      const accObj = lastAcc ? accountById(lastAcc) : null;
+      if(!accObj || accObj.hiddenFromAccountsList){
+        const vis = DB.accounts.find(a=>!a.hiddenFromAccountsList);
+        lastAcc = vis ? vis.id : lastAcc;
+      }
+      submitHandlers.transaction({type:'expense', date:todayLocalISO(), amount:c.installmentAmount, accountId:lastAcc, categoryId:'cat_commit', commitmentId:c.id, note:c.name});
+      annotatePartialFillNotes();
+      renderAll();
+      toast(tt('اتسجلت الدفعة ✓','Payment recorded ✓'));
+    }));
+    quickEl.querySelectorAll('[data-quick-cat]').forEach(btn=>btn.addEventListener('click', ()=>{
+      openModal('transaction', {prefillCategoryId: btn.dataset.quickCat});
+    }));
+  }
 
   const recent = liveTransactions().sort((a,b)=> compareTxnChronological(b,a)).slice(0,8);
   document.getElementById('dash-recent-body').innerHTML = recent.map(tx=>{
@@ -5063,7 +5183,7 @@ function openModal(kind, ctx={}){
           </div>
           <div class="field" id="txn-category-field">
             <label>${tt('الفئة','Category')}</label>
-            <select name="categoryId" id="txn-category-select">${categoryOptions(typeVal==='income'?'income':'expense', editing?editing.categoryId:(preCommit?'cat_commit':undefined))}</select>
+            <select name="categoryId" id="txn-category-select">${categoryOptions(typeVal==='income'?'income':'expense', editing?editing.categoryId:(ctx.prefillCategoryId || (preCommit?'cat_commit':undefined)))}</select>
           </div>
           <div class="field" id="txn-commitment-field" style="display:none;">
             <label>${tt('الالتزام المرتبط','Linked Commitment')} <span id="txn-commit-opt" style="color:var(--text-faint);">(${tt('اختياري','optional')})</span></label>
@@ -5557,6 +5677,7 @@ function openModal(kind, ctx={}){
     html = `<div class="modal">
       <h2>${LANG==='ar'?'مزامنة Google Drive':'Google Drive Sync'}</h2>
       <div class="help-text">${LANG==='ar'?'متصل. ملف البيانات:':'Connected. Data file:'} <strong>${DRIVE_FILE_NAME}</strong> ${LANG==='ar'?'في Drive بتاعك.':'in your Drive.'}</div>
+      <div class="help-text" id="drive-sync-info"></div>
       <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap;">
         <button type="button" class="btn secondary sm" id="btn-force-pull">⬇ ${LANG==='ar'?'جلب من Drive':'Force Pull from Drive'}</button>
         <button type="button" class="btn secondary sm" id="btn-force-push">⬆ ${LANG==='ar'?'رفع على Drive':'Force Push to Drive'}</button>
@@ -5565,6 +5686,7 @@ function openModal(kind, ctx={}){
       <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap;">
         <button type="button" class="btn secondary sm" id="btn-copy-setup-link">📱 ${LANG==='ar'?'نسخ رابط إعداد الموبايل':'Copy phone setup link'}</button>
         <button type="button" class="btn secondary sm" id="btn-change-client-id">✏️ ${LANG==='ar'?'تغيير Client ID':'Change Client ID'}</button>
+        <button type="button" class="btn secondary sm" id="btn-backup-now">💾 ${LANG==='ar'?'نسخة احتياطية دلوقتي':'Back up now'}</button>
       </div>
       <div class="modal-actions"><button type="button" class="btn secondary" data-close>${LANG==='ar'?'إغلاق':'Close'}</button></div>
     </div>`;
@@ -5582,6 +5704,17 @@ function openModal(kind, ctx={}){
     backdrop.querySelector('#btn-force-push').addEventListener('click', async ()=>{
       try{ updateSyncStatus('syncing'); await drivePushNow(); updateSyncStatus('connected'); closeModal(); }
       catch(e){ toast(tt('فشل الرفع: ','Push failed: ')+e.message); updateSyncStatus('error'); }
+    });
+    const infoEl = backdrop.querySelector('#drive-sync-info');
+    if(infoEl){
+      let ls = null, lb = null;
+      try{ ls = localStorage.getItem('fintrack_last_sync'); lb = localStorage.getItem('fintrack_last_backup'); }catch(e){}
+      const fmtT = v => v ? new Date(v).toLocaleString(LANG==='ar'?'ar-EG':'en-GB') : '—';
+      infoEl.textContent = (LANG==='ar' ? 'آخر مزامنة: ' : 'Last sync: ') + fmtT(ls) + ' · ' + (LANG==='ar' ? 'آخر نسخة احتياطية: ' : 'Last backup: ') + fmtT(lb);
+    }
+    backdrop.querySelector('#btn-backup-now').addEventListener('click', async ()=>{
+      try{ await driveBackupNow(true); if(infoEl){ let lb2 = null; try{ lb2 = localStorage.getItem('fintrack_last_backup'); }catch(e){} infoEl.textContent = (LANG==='ar' ? 'آخر نسخة احتياطية: ' : 'Last backup: ') + (lb2 ? new Date(lb2).toLocaleString(LANG==='ar'?'ar-EG':'en-GB') : '—'); } }
+      catch(e){ toast(tt('فشل النسخ الاحتياطي: ','Backup failed: ')+e.message); }
     });
     backdrop.querySelector('#btn-disconnect-drive').addEventListener('click', ()=>{
       disconnectDrive(); closeModal();

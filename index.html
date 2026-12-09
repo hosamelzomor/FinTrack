@@ -2729,6 +2729,22 @@ function maybeDriveBackup(){
 function markSyncedClean(){
   try{ localStorage.removeItem('fintrack_dirty'); localStorage.setItem('fintrack_last_sync', new Date().toISOString()); }catch(e){}
 }
+// Auto-pull (added 2026-12-09, v3): if Drive holds a copy newer than the
+// last one this device saw, bring it in automatically on reconnect — but
+// only when local has NO unsynced changes. With unsynced local changes we
+// stop at a conflict warning and never overwrite anything silently.
+async function maybeAutoPull(remoteModified){
+  try{
+    if(!remoteModified) return;
+    let seen = null, dirty = false;
+    try{ seen = localStorage.getItem('fintrack_seen_remote'); dirty = localStorage.getItem('fintrack_dirty')==='1'; }catch(e){}
+    if(seen === remoteModified) return;
+    if(dirty){ updateSyncStatus('conflict'); return; }
+    await drivePullOverwriteLocal();
+    try{ localStorage.setItem('fintrack_seen_remote', remoteModified); }catch(e){}
+    toast(LANG==='ar' ? 'اتحدّثت بياناتك من Drive تلقائيًا \u2713' : 'Your data was updated from Drive automatically \u2713');
+  }catch(e){ console.error('Auto pull failed:', e); }
+}
 
 // First connection: pull remote if it already exists (so a second device
 // picks up the first device's data), otherwise create it from local data.
@@ -2756,7 +2772,7 @@ async function drivePullOverwriteLocal(){
   DB = migrateDB(remote);
   saveLocalOnly();
   renderAll();
-  try{ const f = await driveFindFile(); if(f) driveLastRemoteModified = f.modifiedTime || null; }catch(e){}
+  try{ const f = await driveFindFile(); if(f){ driveLastRemoteModified = f.modifiedTime || null; try{ localStorage.setItem('fintrack_seen_remote', f.modifiedTime); }catch(e){} } }catch(e){}
   markSyncedClean();
   toast(LANG==='ar'?'تم جلب البيانات من Drive':'Pulled from Google Drive');
 }
@@ -2765,7 +2781,7 @@ async function drivePushNow(){
   if(!driveAccessToken) throw new Error('Not connected');
   if(!driveFileId){ driveFileId = await driveCreate(DB); }
   else{ await driveUpdate(driveFileId, DB); }
-  try{ const f = await driveFindFile(); if(f) driveLastRemoteModified = f.modifiedTime || driveLastRemoteModified; }catch(e){}
+  try{ const f = await driveFindFile(); if(f){ driveLastRemoteModified = f.modifiedTime || driveLastRemoteModified; try{ localStorage.setItem('fintrack_seen_remote', f.modifiedTime); }catch(e){} } }catch(e){}
   markSyncedClean();
   maybeDriveBackup();
   toast(LANG==='ar'?'تم رفع البيانات على Drive':'Pushed to Google Drive');
@@ -2788,7 +2804,7 @@ function queueDrivePush(){
         return;
       }
       await driveUpdate(driveFileId, DB);
-      const f2 = await driveFindFile(); if(f2) driveLastRemoteModified = f2.modifiedTime || driveLastRemoteModified;
+      const f2 = await driveFindFile(); if(f2){ driveLastRemoteModified = f2.modifiedTime || driveLastRemoteModified; try{ localStorage.setItem('fintrack_seen_remote', f2.modifiedTime); }catch(e){} }
       markSyncedClean();
       updateSyncStatus('connected');
       maybeDriveBackup();
@@ -2875,14 +2891,15 @@ function autoReconnectDriveSilently(){
         driveAccessToken = resp.access_token;
         saveTokenToSession(resp.access_token, resp.expires_in || 3600);
         try{
-          // Do not pull/overwrite local data during automatic reconnect.
-          // The user can explicitly use Drive Sync > Pull when needed.
+          // v3: pull automatically when Drive is newer and local is clean
+          // (maybeAutoPull guards the dirty/conflict case itself).
           const f = await driveFindFile();
           if(f){
             driveFileId = f.id;
             driveLastRemoteModified = f.modifiedTime || null;
           }
           updateSyncStatus('connected');
+          if(f) maybeAutoPull(f.modifiedTime);
         }catch(e){
           console.error('Silent Drive reconnect failed:', e);
           updateSyncStatus('error');

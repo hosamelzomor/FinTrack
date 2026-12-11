@@ -4127,8 +4127,8 @@ function _drawVehicleLogsChart(mode, labels, values, opts){
     values.forEach((v,i)=>{
       const x = pad.left+i*step, y = yOf(v);
       ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
-      ctx.fillStyle = 'var(--text)'.startsWith('var')?'#EAEFF5':'#EAEFF5';
-      ctx.font = '600 10px Inter,sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle = _chartInk();
+      ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign='center';
       ctx.fillText(fmtVal(v), x, Math.max(12, y-9));
     });
 
@@ -4165,7 +4165,7 @@ function _drawVehicleLogsChart(mode, labels, values, opts){
       ctx.lineTo(x+barW,y+bH); ctx.lineTo(x,y+bH);
       ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#EAEFF5'; ctx.font = '600 10px Inter,sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle = _chartInk(); ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign='center';
       ctx.fillText(fmtVal(v), x+barW/2, Math.max(12, y-8));
     });
     ctx.fillStyle = 'rgba(130,140,165,0.85)'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center';
@@ -4175,6 +4175,9 @@ function _drawVehicleLogsChart(mode, labels, values, opts){
   }
 }
 
+function _chartInk(){ try{ return getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#EAEFF5'; }catch(e){ return '#EAEFF5'; } }
+function _fmtK(v){ return v>=1000 ? (v/1000).toFixed(v>=10000?0:1)+'k' : String(Math.round(v)); }
+function _monthShort(mk){ return mk.slice(5,7)+'/'+mk.slice(2,4); }
 function _drawChart(months, amounts, chartType){
   const canvas=document.getElementById('rep-chart');
   const emptyEl=document.getElementById('rep-chart-empty');
@@ -4184,17 +4187,17 @@ function _drawChart(months, amounts, chartType){
   }
   canvas.style.display='block'; if(emptyEl)emptyEl.style.display='none';
   const ctx=canvas.getContext('2d');
-  const W=canvas.parentElement.clientWidth-32, H=220;
+  const W=canvas.parentElement.clientWidth-32, H=240;
   canvas.width=W*window.devicePixelRatio; canvas.height=H*window.devicePixelRatio;
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   ctx.scale(window.devicePixelRatio,window.devicePixelRatio);
-  const pad={top:20,right:14,bottom:42,left:60};
+  const pad={top:30,right:14,bottom:34,left:56};
   const cW=W-pad.left-pad.right, cH=H-pad.top-pad.bottom;
-  const maxVal=Math.max(...amounts,1);
+  const maxVal=Math.max(...amounts,1)*1.14;
 
   // Grid lines + Y labels
   ctx.strokeStyle='rgba(100,110,140,0.15)'; ctx.lineWidth=1;
-  ctx.fillStyle='rgba(130,140,165,0.85)'; ctx.font=`10px Inter,sans-serif`;
+  ctx.fillStyle='rgba(130,140,165,0.9)'; ctx.font='11px Inter,sans-serif';
   for(let i=0;i<=4;i++){
     const y=pad.top+cH-(i/4)*cH;
     ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
@@ -4229,6 +4232,10 @@ function _drawChart(months, amounts, chartType){
       const x=pad.left+i*step+step/2, y=pad.top+cH-(v/maxVal)*cH;
       ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2);
       ctx.fillStyle='#4C9A8E'; ctx.fill();
+      if(months.length<=8 || i===amounts.length-1){
+        ctx.fillStyle=_chartInk(); ctx.font='600 10.5px Inter,sans-serif'; ctx.textAlign='center';
+        ctx.fillText(_fmtK(v), x, Math.max(11,y-9));
+      }
     });
   } else {
     // Bar chart
@@ -4246,16 +4253,20 @@ function _drawChart(months, amounts, chartType){
       ctx.lineTo(x+barW,y+bH); ctx.lineTo(x,y+bH);
       ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
       ctx.closePath(); ctx.fill();
+      if(months.length<=10 || i===months.length-1){
+        ctx.fillStyle=_chartInk(); ctx.font='600 10.5px Inter,sans-serif'; ctx.textAlign='center';
+        ctx.fillText(_fmtK(v), x+barW/2, Math.max(11,y-5));
+      }
     });
   }
 
   // X labels
-  ctx.fillStyle='rgba(130,140,165,0.85)'; ctx.font='10px Inter,sans-serif'; ctx.textAlign='center';
-  const maxLabels=Math.floor(cW/36);
+  ctx.fillStyle='rgba(130,140,165,0.9)'; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
+  const maxLabels=Math.floor(cW/40);
   const labelStep=Math.max(1,Math.ceil(months.length/maxLabels));
   months.forEach((m,i)=>{
     if(i%labelStep!==0&&i!==months.length-1) return;
-    ctx.fillText(m.slice(2), pad.left+i*step+step/2, pad.top+cH+14);
+    ctx.fillText(_monthShort(m), pad.left+i*step+step/2, pad.top+cH+16);
   });
 }
 
@@ -4285,13 +4296,13 @@ function _drawChartDual(months, incAmounts, expAmounts, chartType){
   }
   canvas.style.display='block'; if(emptyEl)emptyEl.style.display='none';
   const ctx=canvas.getContext('2d');
-  const W=canvas.parentElement.clientWidth-32, H=220;
+  const W=canvas.parentElement.clientWidth-32, H=240;
   canvas.width=W*window.devicePixelRatio; canvas.height=H*window.devicePixelRatio;
   canvas.style.width=W+'px'; canvas.style.height=H+'px';
   ctx.scale(window.devicePixelRatio,window.devicePixelRatio);
-  const pad={top:26,right:14,bottom:42,left:60};
+  const pad={top:36,right:14,bottom:34,left:56};
   const cW=W-pad.left-pad.right, cH=H-pad.top-pad.bottom;
-  const maxVal=Math.max(...incAmounts,...expAmounts,1);
+  const maxVal=Math.max(...incAmounts,...expAmounts,1)*1.16;
   ctx.strokeStyle='rgba(100,110,140,0.15)'; ctx.lineWidth=1;
   ctx.fillStyle='rgba(130,140,165,0.85)'; ctx.font='10px Inter,sans-serif';
   for(let i=0;i<=4;i++){
@@ -4302,7 +4313,7 @@ function _drawChartDual(months, incAmounts, expAmounts, chartType){
     ctx.fillText(v>=1000?(v/1000).toFixed(1)+'k':v.toFixed(0), pad.left-5, y+3.5);
   }
   // Legend
-  ctx.textAlign='left'; ctx.font='11px Inter,sans-serif';
+  ctx.textAlign='left'; ctx.font='600 11.5px Inter,sans-serif';
   ctx.fillStyle='rgba(95,184,140,0.95)'; ctx.fillRect(pad.left,8,10,10);
   ctx.fillStyle='rgba(130,140,165,0.95)'; ctx.fillText(tt('دخل','Income'), pad.left+14, 17);
   ctx.fillStyle='rgba(226,114,124,0.95)'; ctx.fillRect(pad.left+70,8,10,10);
@@ -4314,13 +4325,20 @@ function _drawChartDual(months, incAmounts, expAmounts, chartType){
       ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.lineJoin='round';
       amounts.forEach((v,i)=>{ const x=pad.left+i*step+step/2; i===0?ctx.moveTo(x,yOf(v)):ctx.lineTo(x,yOf(v)); });
       ctx.stroke();
-      amounts.forEach((v,i)=>{ ctx.beginPath(); ctx.arc(pad.left+i*step+step/2,yOf(v),3.5,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); });
+      amounts.forEach((v,i)=>{
+        const x=pad.left+i*step+step/2;
+        ctx.beginPath(); ctx.arc(x,yOf(v),3.5,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+        if(months.length<=7 || i===amounts.length-1){
+          ctx.fillStyle=_chartInk(); ctx.font='600 10px Inter,sans-serif'; ctx.textAlign='center';
+          ctx.fillText(_fmtK(v), x, Math.max(11,yOf(v)-9));
+        }
+      });
     };
     drawLine(incAmounts,'#5FB88C');
     drawLine(expAmounts,'#E2727C');
   } else {
     const barW=Math.max(4,Math.min(17,(step-10)/2));
-    const drawBar=(v,x,rgb)=>{
+    const drawBar=(v,x,rgb,showLabel)=>{
       if(!v) return;
       const bH=(v/maxVal)*cH, y=pad.top+cH-bH, r=Math.min(4,barW/2);
       const g=ctx.createLinearGradient(0,y,0,y+bH);
@@ -4332,22 +4350,35 @@ function _drawChartDual(months, incAmounts, expAmounts, chartType){
       ctx.lineTo(x+barW,y+bH); ctx.lineTo(x,y+bH);
       ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
       ctx.closePath(); ctx.fill();
+      if(showLabel){
+        ctx.fillStyle=_chartInk(); ctx.font='600 10px Inter,sans-serif'; ctx.textAlign='center';
+        ctx.fillText(_fmtK(v), x+barW/2, Math.max(11,y-4));
+      }
     };
     months.forEach((m,i)=>{
       const cx=pad.left+i*step+step/2;
-      drawBar(incAmounts[i], cx-barW-1, '95,184,140');
-      drawBar(expAmounts[i], cx+1, '226,114,124');
+      const show = months.length<=7 || i===months.length-1;
+      drawBar(incAmounts[i], cx-barW-1, '95,184,140', show);
+      drawBar(expAmounts[i], cx+1, '226,114,124', show);
     });
   }
-  ctx.fillStyle='rgba(130,140,165,0.85)'; ctx.font='10px Inter,sans-serif'; ctx.textAlign='center';
-  const maxLabels=Math.floor(cW/36);
+  ctx.fillStyle='rgba(130,140,165,0.9)'; ctx.font='11px Inter,sans-serif'; ctx.textAlign='center';
+  const maxLabels=Math.floor(cW/40);
   const labelStep=Math.max(1,Math.ceil(months.length/maxLabels));
   months.forEach((m,i)=>{
     if(i%labelStep!==0&&i!==months.length-1) return;
-    ctx.fillText(m.slice(2), pad.left+i*step+step/2, pad.top+cH+14);
+    ctx.fillText(_monthShort(m), pad.left+i*step+step/2, pad.top+cH+16);
   });
 }
 
+let _chartResizeT=null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(_chartResizeT);
+  _chartResizeT=setTimeout(()=>{
+    if(document.getElementById('view-reports')?.classList.contains('active')) _renderReportsInner();
+    else if(document.getElementById('view-vehicles')?.classList.contains('active')) renderVehicleLogsPanel();
+  }, 250);
+});
 function renderReports(){
   // Init tree once
   if(!_repTreeCtrl){

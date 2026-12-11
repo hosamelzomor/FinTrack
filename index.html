@@ -336,6 +336,7 @@
     padding:16px 18px;
   }
   .commit-card .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px 10px;flex-wrap:wrap;margin-bottom:10px;}
   .commit-card .name{font-weight:600;font-size:14px;}
   .commit-card .meta{font-size:11.5px;color:var(--text-faint);margin-top:3px;}
   .progress-bar{height:6px;background:var(--surface-3);border-radius:4px;overflow:hidden;margin:10px 0 6px 0;}
@@ -557,6 +558,41 @@
     /* Kill any residual min-width on tables – the card layout handles it */
     .table-wrap table{min-width:0;}
     table{min-width:0;}
+  }
+
+  /* Mobile polish pass (2026-12-11): compact cards, nothing squeezed or stacked tall */
+  @media(max-width:760px){
+    .content{padding:60px 9px 78px 9px;}
+    .topbar{margin-bottom:12px;gap:6px;}
+    .section-title{margin:15px 0 9px 0;}
+
+    /* Dashboard: two compact columns instead of one tall stack */
+    #dash-cards,#dash-month-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    #dash-cards .card,#dash-month-cards .card{padding:11px 12px;min-width:0;}
+    #dash-cards .big,#dash-month-cards .big{font-size:16.5px;white-space:nowrap;}
+    #dash-cards .delta,#dash-month-cards .delta{font-size:10px;line-height:1.45;}
+    #dash-cards .btn{width:100%;white-space:nowrap;padding:7px 8px;}
+    #dash-month-cards .card:last-child{grid-column:1/-1;}
+    #dash-quick-list .btn{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;padding:8px 11px;}
+
+    /* Card headers wrap instead of squeezing text together */
+    .commit-card .top{flex-wrap:wrap;gap:6px 10px;}
+    .commit-card .top>div{min-width:0;}
+    .commit-card .top>div:last-child{flex-wrap:wrap;justify-content:flex-end;}
+    .commit-card .name{overflow-wrap:anywhere;}
+
+    /* Reports summary: three across, numbers on one line */
+    #rep-summary-strip{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;}
+    #rep-summary-strip .card{padding:9px 10px!important;min-width:0;}
+    #rep-summary-strip .num{font-size:12px!important;white-space:nowrap;}
+
+    /* Table cards tighter, action buttons on one tidy row */
+    .table-wrap tbody tr{padding:9px 11px;margin-bottom:8px;gap:3px 10px;}
+    .table-wrap tbody td.td-actions{gap:6px;}
+    .table-wrap tbody td.td-actions .btn{padding:6px 9px;font-size:11px;min-height:30px;}
+
+    .pill-row{gap:6px;}
+    .filter-pill{padding:6px 11px;font-size:11.5px;}
   }
 
   /* ---- FOOTER ---- */
@@ -4338,7 +4374,7 @@ function renderRepInsights(){
   ['cat_commit','cat_celia_school','cat_internet','cat_electricity'].forEach(id=>categoryAndDescendantIds(id).forEach(x=>fixedIds.add(x)));
   let fixed=0; entries.forEach(e=>{ if(fixedIds.has(e.categoryId)) fixed+=toEGP(e.amount,e.currency); });
   const variable = total-fixed;
-  const row = (label,v,color,catId)=>`<div ${catId?`data-drill-cat="${catId}" data-drill-month="${mKey}" title="${tt('اضغط لعرض المعاملات','Tap to see the transactions')}"`:''} style="display:flex;align-items:center;gap:10px;margin-top:8px;${catId?'cursor:pointer;':''}"><span style="min-width:150px;font-size:12.5px;">${label}</span><div class="progress-bar" style="flex:1;margin:0;"><div class="fill" style="width:${Math.min(100,Math.round(v/total*100))}%;background:${color};"></div></div><span class="num" style="min-width:120px;text-align:end;font-size:12.5px;">EGP ${fmtMoney(v)} · ${Math.round(v/total*100)}%</span></div>`;
+  const row = (label,v,color,catId)=>`<div ${catId?`data-drill-cat="${catId}" data-drill-month="${mKey}" title="${tt('اضغط لعرض المعاملات','Tap to see the transactions')}"`:''} style="display:flex;align-items:center;gap:10px;margin-top:8px;${catId?'cursor:pointer;':''}"><span style="flex:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;">${label}</span><div class="progress-bar" style="flex:1;margin:0;min-width:36px;"><div class="fill" style="width:${Math.min(100,Math.round(v/total*100))}%;background:${color};"></div></div><span class="num" style="flex:none;white-space:nowrap;text-align:end;font-size:12.5px;">EGP ${fmtMoney(v)} · ${Math.round(v/total*100)}%</span></div>`;
   let note='';
   for(const [id,v] of top.slice(0,3)){
     const avg = categoryAvgSpend(id,3);
@@ -4351,8 +4387,9 @@ function renderRepInsights(){
     <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;">${tt('فلوسك راحت فين الشهر ده','Where your money went this month')}</div>
     ${top.map(([id,v])=>row(categoryLabel(id), v, 'var(--accent)', id)).join('')}
     <div style="border-top:1px dashed var(--border);margin-top:12px;padding-top:4px;">
-      ${row(tt('ثابت (التزامات ومدرسة وفواتير)','Fixed (commitments, school, bills)'), fixed, 'var(--warning)')}
-      ${row(tt('متغير (في إيدك تتحكم فيه)','Variable (in your control)'), variable, 'var(--positive)')}
+      ${row(tt('ثابت','Fixed'), fixed, 'var(--warning)')}
+      ${row(tt('متغير','Variable'), variable, 'var(--positive)')}
+      <div class="meta" style="margin-top:8px;">${tt('الثابت = التزامات ومدرسة وفواتير · المتغير = في إيدك تتحكم فيه','Fixed = commitments, school, bills · Variable = in your control')}</div>
     </div>
     ${note}
   </div>`;

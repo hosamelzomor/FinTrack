@@ -1249,6 +1249,7 @@
 
       <!-- Summary strip -->
       <div id="rep-summary-strip" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;"></div>
+      <div id="rep-insights" style="margin-bottom:16px;"></div>
 
       <!-- Chart + Category table side by side -->
       <div style="display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:18px;" id="rep-main-grid">
@@ -3023,6 +3024,13 @@ function renderDashboard(){
   const liabilities = totalLiabilitiesEGP();
   const netPosition = nw - liabilities;
   const mt = monthTotals(thisMonthKey());
+  const freeMoney = nw - budgetStatus(thisMonthKey()).remaining;
+  const _nowD = new Date();
+  const _prevKey = ymKey(new Date(_nowD.getFullYear(), _nowD.getMonth()-1, 1));
+  const _prevDayCap = _prevKey + '-' + String(_nowD.getDate()).padStart(2,'0');
+  const _prevExpToDay = activeTransactions().filter(t=>t.type==='expense' && monthKey(t.date)===_prevKey && t.date<=_prevDayCap && !isAdjustmentCategory(t.categoryId)).reduce((s,t)=>s+toEGP(Number(t.amount),t.currency),0);
+  const _savRate = mt.income>0 ? Math.round(mt.net/mt.income*100) : null;
+  const _expDeltaPct = _prevExpToDay>0 ? Math.round((mt.expense-_prevExpToDay)/_prevExpToDay*100) : null;
   const nAccs = DB.accounts.filter(a=>!a.excludeFromNetWorth).length;
 
   document.getElementById('dash-cards').innerHTML = `
@@ -3042,6 +3050,11 @@ function renderDashboard(){
       <div class="big" style="color:${netPosition>=0?'var(--positive)':'var(--negative)'}">EGP ${fmtMoney(netPosition)}</div>
       <div class="delta">${t('card_net_sub')}</div>
     </div>
+    <div class="card">
+      <h3>${tt('الفلوس الحرة','Free money')}</h3>
+      <div class="big" style="color:${freeMoney>=0?'var(--positive)':'var(--negative)'}">EGP ${fmtMoney(freeMoney)}</div>
+      <div class="delta">${tt('اللي معاك بعد الميزانيات المتبقية للشهر','What you hold after this month\'s remaining budgets')}</div>
+    </div>
   `;
 
   document.getElementById('dash-month-cards').innerHTML = `
@@ -3054,6 +3067,11 @@ function renderDashboard(){
       <h3>${t('card_month_expense')}</h3>
       <div class="big" style="color:var(--negative)">EGP ${fmtMoney(mt.expense)}</div>
       <div class="delta ${mt.net>=0?'up':'down'}">${t('card_month_net',mt.net)}</div>
+    </div>
+    <div class="card">
+      <h3>${tt('نسبة الادخار الشهر ده','Savings rate this month')}</h3>
+      <div class="big" style="color:${_savRate==null?'var(--text-muted)':(_savRate>=0?'var(--positive)':'var(--negative)')}">${_savRate==null?'—':_savRate+'%'}</div>
+      <div class="delta">${_expDeltaPct==null ? tt('مفيش مقارنة بالشهر اللي فات','No last-month comparison') : tt(`المصاريف ${_expDeltaPct>=0?'أعلى':'أقل'} من نفس اليوم الشهر اللي فات بـ ${Math.abs(_expDeltaPct)}%`, `Spending ${_expDeltaPct>=0?'higher':'lower'} than the same day last month by ${Math.abs(_expDeltaPct)}%`)}</div>
     </div>
   `;
 
@@ -3546,7 +3564,7 @@ function renderTransactions(){
       <td class="amt ${cls}" data-label="${t('th_amount')}">${sign}${tx.currency} ${fmtMoney(tx.amount)}</td>
       ${balCell}
       <td class="td-actions">
-        ${tx.deletedAt ? `<button class="btn ghost sm" data-restore-txn="${tx.id}">${tt('استرجاع','Restore')}</button>` : `<button class="btn ghost sm" data-edit-txn="${tx.id}">${t('btn_edit')}</button><button class="btn ghost sm" data-del-txn="${tx.id}">${t('btn_delete')}</button>`}
+        ${tx.deletedAt ? `<button class="btn ghost sm" data-restore-txn="${tx.id}">${tt('استرجاع','Restore')}</button>` : `${tx.type==='income'||tx.type==='expense' ? `<button class="btn ghost sm" data-repeat-txn="${tx.id}">🔁 ${tt('كرر','Repeat')}</button>` : ''}<button class="btn ghost sm" data-edit-txn="${tx.id}">${t('btn_edit')}</button><button class="btn ghost sm" data-del-txn="${tx.id}">${t('btn_delete')}</button>`}
       </td>
     </tr>`;
   }).join('' ) + ( pageSlice.length ? totalRowHtml : '' ) || `<tr><td colspan="7" class="empty">${t('empty_no_txn_filter')}</td></tr>`;
@@ -3628,6 +3646,8 @@ function confirmIfLinked(txnId, action){
   return true;
 }
 document.getElementById('view-transactions').addEventListener('click', e=>{
+  const repeatId = e.target.dataset.repeatTxn;
+  if(repeatId){ openModal('transaction', {repeatFromId: repeatId}); return; }
   const editId = e.target.dataset.editTxn;
   if(editId){
     if(!confirmIfLinked(editId, 'edit')) return;
@@ -4212,6 +4232,38 @@ function renderReports(){
   _renderReportsInner();
 }
 
+function renderRepInsights(){
+  const el = document.getElementById('rep-insights'); if(!el) return;
+  const mKey = thisMonthKey();
+  const entries = allExpenseEntries().filter(e=>monthKey(e.date)===mKey && !isAdjustmentCategory(e.categoryId));
+  const total = entries.reduce((s,e)=>s+toEGP(e.amount,e.currency),0);
+  if(total<=0){ el.innerHTML=''; return; }
+  const byCat = {};
+  entries.forEach(e=>{ byCat[e.categoryId]=(byCat[e.categoryId]||0)+toEGP(e.amount,e.currency); });
+  const top = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const fixedIds = new Set();
+  ['cat_commit','cat_celia_school','cat_internet','cat_electricity'].forEach(id=>categoryAndDescendantIds(id).forEach(x=>fixedIds.add(x)));
+  let fixed=0; entries.forEach(e=>{ if(fixedIds.has(e.categoryId)) fixed+=toEGP(e.amount,e.currency); });
+  const variable = total-fixed;
+  const row = (label,v,color)=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><span style="min-width:150px;font-size:12.5px;">${label}</span><div class="progress-bar" style="flex:1;margin:0;"><div class="fill" style="width:${Math.min(100,Math.round(v/total*100))}%;background:${color};"></div></div><span class="num" style="min-width:120px;text-align:end;font-size:12.5px;">EGP ${fmtMoney(v)} · ${Math.round(v/total*100)}%</span></div>`;
+  let note='';
+  for(const [id,v] of top.slice(0,3)){
+    const avg = categoryAvgSpend(id,3);
+    if(avg>0 && v > avg*2.5 && v>1000){
+      note = `<div class="meta" style="margin-top:10px;">${tt(`💡 بند (${categoryLabel(id)}) شكله مصروف دوري كبير الشهر ده — متوسطه الشهري ~EGP ${fmtMoney(avg)}، فالأحسن تحجزله المبلغ ده كل شهر بدل ما يفاجئك.`, `💡 (${categoryLabel(id)}) looks like a large periodic expense this month — it averages ~EGP ${fmtMoney(avg)}/month, so setting that aside monthly avoids the surprise.`)}</div>`;
+      break;
+    }
+  }
+  el.innerHTML = `<div class="card" style="padding:14px 16px;">
+    <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;">${tt('فلوسك راحت فين الشهر ده','Where your money went this month')}</div>
+    ${top.map(([id,v])=>row(categoryLabel(id), v, 'var(--accent)')).join('')}
+    <div style="border-top:1px dashed var(--border);margin-top:12px;padding-top:4px;">
+      ${row(tt('ثابت (التزامات ومدرسة وفواتير)','Fixed (commitments, school, bills)'), fixed, 'var(--warning)')}
+      ${row(tt('متغير (في إيدك تتحكم فيه)','Variable (in your control)'), variable, 'var(--positive)')}
+    </div>
+    ${note}
+  </div>`;
+}
 function _renderReportsInner(){
   const mKey=thisMonthKey();
   const{from,to}=_repRange();
@@ -4273,6 +4325,7 @@ function _renderReportsInner(){
     if(!amt)return '';
     return `<tr><td class="td-date" data-label="">${mk}</td><td class="amt" data-label="${t('rep_amount_th')}">${fmtMoney(amt)}</td></tr>`;
   }).filter(Boolean).join('')||`<tr><td colspan="2" class="empty">${t('rep_no_data')}</td></tr>`;
+  renderRepInsights();
 }
 
 // Reports event wiring
@@ -4642,6 +4695,35 @@ function renderVehicleLogsPanel(){
 
 /* ---------------------------- RENDER: BUDGETS ---------------------------- */
 let expandedBudgetCats = new Set();
+// Early warning: project month-end spend using the category's OWN historical shape —
+// what fraction of its monthly total typically lands by today's date (last 3 months).
+// A lump-sum pattern (household allowance paid early in the month) therefore does not
+// trigger a false linear-burn alarm; a steady daily leak does.
+function budgetForecastLine(c, mKey, nested, limit, spent){
+  if(!(limit>0) || spent<=0 || spent>limit || mKey!==thisMonthKey()) return '';
+  const now = new Date(); const dayNow = now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  if(dayNow>=daysInMonth) return '';
+  const ids = nested ? [c.id] : categoryAndDescendantIds(c.id);
+  const entries = allExpenseEntries().filter(e=>ids.includes(e.categoryId) && !isAdjustmentCategory(e.categoryId));
+  let fracSum=0, fracN=0;
+  for(let i=1;i<=3;i++){
+    const mk = ymKey(new Date(now.getFullYear(), now.getMonth()-i, 1));
+    let tot=0, byDay=0;
+    entries.forEach(e=>{ if(monthKey(e.date)===mk){ const v=toEGP(e.amount,e.currency); tot+=v; if(Number((e.date||'').slice(8,10))<=dayNow) byDay+=v; } });
+    if(tot>0){ fracSum += byDay/tot; fracN++; }
+  }
+  const frac = fracN ? fracSum/fracN : dayNow/daysInMonth;
+  if(frac<0.05) return '';
+  // A single huge entry this month (licence renewal, quarterly school fee) is a one-off:
+  // count it once, and project only the rest at the usual pace.
+  let largest = 0;
+  entries.forEach(e=>{ if(monthKey(e.date)===mKey) largest = Math.max(largest, toEGP(e.amount,e.currency)); });
+  const projected = largest > limit*0.5 ? largest + (spent-largest)/frac : spent/frac;
+  if(projected <= limit*1.02) return '';
+  const projPct = Math.round(projected/limit*100);
+  return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--warning-soft);color:var(--warning);font-size:12px;font-weight:600;">⚠ ${tt(`بالمعدل المعتاد هتعدي الحد — المتوقع آخر الشهر ~EGP ${fmtMoney(projected)} (${projPct}%)`, `At the usual pace you'll exceed the limit — projected ~EGP ${fmtMoney(projected)} (${projPct}%)`)}</div>`;
+}
 function budgetCardHTML(c, mKey, nested){
   const budget = budgetFor(c.id);
   const limit = budget ? budget.monthlyLimit : 0;
@@ -4663,6 +4745,7 @@ function budgetCardHTML(c, mKey, nested){
     </div>
     ${limit>0 ? `<div class="progress-bar"><div class="fill ${over?'over':''}" style="width:${pct}%;"></div></div>
     <div class="stats"><span>${pctRaw}% ${LANG==='ar'?'مستخدم':'used'}</span><span class="num">${fmtMoney(Math.max(0,limit-spent))} ${LANG==='ar'?'متبقي':'left'}</span></div>` : ''}
+    ${budgetForecastLine(c, mKey, nested, limit, spent)}
     <div class="field" style="margin-top:12px;margin-bottom:6px;">
       <label>${LANG==='ar'?'الحد الشهري (جنيه)':'Monthly Limit (EGP)'}</label>
       <input type="number" step="10" data-budget-input="${c.id}" value="${limit||''}" placeholder="${LANG==='ar'?'بدون حد محدد':'no limit set'}">
@@ -5171,7 +5254,8 @@ function openModal(kind, ctx={}){
         </form>
       </div>`;
     } else {
-      const typeVal = editing ? editing.type : 'expense';
+      const repeatFrom = (!editing && ctx.repeatFromId) ? DB.transactions.find(x=>x.id===ctx.repeatFromId) : null;
+      const typeVal = editing ? editing.type : (repeatFrom && repeatFrom.type==='income' ? 'income' : 'expense');
       const preCommit = (!editing && ctx.prefillCommitmentId) ? DB.commitments.find(c=>c.id===ctx.prefillCommitmentId) : null;
       const linkedPmtForEdit = editing ? DB.commitmentPayments.find(p=>p.linkedTransactionId===editing.id) : null;
       const selCommitId = preCommit ? preCommit.id : (linkedPmtForEdit ? linkedPmtForEdit.commitmentId : '');
@@ -5190,11 +5274,11 @@ function openModal(kind, ctx={}){
           </div>
           <div class="field-row">
             <div class="field"><label>${tt('التاريخ','Date')}</label><input type="date" name="date" value="${editing?editing.date:todayLocalISO()}" required></div>
-            <div class="field"><label>${tt('المبلغ','Amount')}</label><input type="number" step="0.01" name="amount" value="${editing?editing.amount:(preCommit?preCommit.installmentAmount:'')}" required placeholder="0.00"></div>
+            <div class="field"><label>${tt('المبلغ','Amount')}</label><input type="number" step="0.01" name="amount" value="${editing?editing.amount:(preCommit?preCommit.installmentAmount:(repeatFrom?repeatFrom.amount:''))}" required placeholder="0.00"></div>
           </div>
           <div class="field" id="txn-account-field">
             <label>${tt('الحساب','Account')}</label>
-            <select name="accountId">${accountOptions(editing?editing.accountId:undefined)}</select>
+            <select name="accountId">${accountOptions(editing?editing.accountId:(repeatFrom?repeatFrom.accountId:undefined))}</select>
           </div>
           <div class="field" id="txn-dest-field" style="display:none;">
             <label>${tt('إلى حساب','To Account')}</label>
@@ -5202,7 +5286,7 @@ function openModal(kind, ctx={}){
           </div>
           <div class="field" id="txn-category-field">
             <label>${tt('الفئة','Category')}</label>
-            <select name="categoryId" id="txn-category-select">${categoryOptions(typeVal==='income'?'income':'expense', editing?editing.categoryId:(ctx.prefillCategoryId || (preCommit?'cat_commit':undefined)))}</select>
+            <select name="categoryId" id="txn-category-select">${categoryOptions(typeVal==='income'?'income':'expense', editing?editing.categoryId:(ctx.prefillCategoryId || (repeatFrom?repeatFrom.categoryId:undefined) || (preCommit?'cat_commit':undefined)))}</select>
           </div>
           <div class="field" id="txn-commitment-field" style="display:none;">
             <label>${tt('الالتزام المرتبط','Linked Commitment')} <span id="txn-commit-opt" style="color:var(--text-faint);">(${tt('اختياري','optional')})</span></label>
@@ -5231,7 +5315,7 @@ function openModal(kind, ctx={}){
           <div class="help-text" id="txn-vehicle-hint" style="display:none;margin-top:-6px;">
             ${tt('دخول العداد هنا بيخلي FinTrack يتابع كفاءة الوقود وفترات تغيير الزيت وعمر القطع تلقائياً لهذه المركبة.', 'Entering the odometer here lets FinTrack track fuel efficiency, oil-change intervals and part wear for this vehicle automatically.')}
           </div>`}
-          <div class="field"><label>${tt('ملاحظة (اختياري)','Note (optional)')}</label><input name="note" dir="auto" value="${editing?(editing.note||''):(preCommit?preCommit.name:'')}" placeholder="${tt('مثال: صيانة العربية','e.g. car maintenance')}"></div>
+          <div class="field"><label>${tt('ملاحظة (اختياري)','Note (optional)')}</label><input name="note" dir="auto" value="${editing?(editing.note||''):(preCommit?preCommit.name:(repeatFrom?(repeatFrom.note||''):''))}" placeholder="${tt('مثال: صيانة العربية','e.g. car maintenance')}"></div>
           <div class="modal-actions">
             <button type="button" class="btn secondary" data-close>${tt('إلغاء','Cancel')}</button>
             <button type="submit" class="btn">${editing ? tt('حفظ التعديلات','Save Changes') : tt('حفظ المعاملة','Save Transaction')}</button>

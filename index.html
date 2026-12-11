@@ -4647,20 +4647,22 @@ function budgetCardHTML(c, mKey, nested){
   const limit = budget ? budget.monthlyLimit : 0;
   const spent = nested ? categorySelfTotal(c.id, mKey) : categorySpendInMonth(c.id, mKey);
   const avg3 = categoryAvgSpend(c.id, 3);
-  const pct = limit>0 ? Math.min(100, Math.round(spent/limit*100)) : 0;
+  const pctRaw = limit>0 ? Math.round(spent/limit*100) : 0;
+  const pct = Math.min(100, pctRaw);
   const over = limit>0 && spent>limit;
   const children = nested ? [] : DB.categories.filter(x=>x.parentId===c.id && x.type==='expense');
   const expanded = expandedBudgetCats.has(c.id);
   return `<div class="${nested?'card':'commit-card'}" style="${nested?'padding:12px 14px;':''}">
     <div class="top">
-      <div><div class="name" style="${nested?'font-size:13px;':''}">${c.name}</div><div class="meta">${LANG==='ar'?'هذا الشهر حتى الآن':'this month so far'}: EGP ${fmtMoney(spent)}</div></div>
+      <div><div class="name" style="${nested?'font-size:13px;':''}">${c.name}</div><div class="meta">${LANG==='ar'?'هذا الشهر حتى الآن':'this month so far'}: EGP ${fmtMoney(spent)}${limit>0 ? ` ${LANG==='ar'?'من':'of'} EGP ${fmtMoney(limit)}` : ''}</div></div>
       <div style="display:flex;align-items:center;gap:8px;">
+        ${limit>0 ? `<span style="font-weight:800;font-size:${nested?'13px':'16px'};color:${pctRaw>90?'var(--negative)':pctRaw>=70?'var(--warning)':'var(--positive)'};">${pctRaw}%</span>` : ''}
         ${over ? (LANG==='ar'?'<span class="tag expense">تجاوز</span>':'<span class="tag expense">Over</span>') : (limit>0?(LANG==='ar'?'<span class="tag income">ضمن الحد</span>':'<span class="tag income">On track</span>'):'')}
         ${!nested && children.length ? `<button class="btn ghost sm" data-toggle-budget-cat="${c.id}">${expanded ? tt('▲ إخفاء الفئات الفرعية','▲ Hide sub-categories') : tt(`▼ فئات فرعية (${children.length})`, `▼ Sub-categories (${children.length})`)}</button>` : ''}
       </div>
     </div>
     ${limit>0 ? `<div class="progress-bar"><div class="fill ${over?'over':''}" style="width:${pct}%;"></div></div>
-    <div class="stats"><span>${pct}% ${LANG==='ar'?'مستخدم':'used'}</span><span class="num">${fmtMoney(Math.max(0,limit-spent))} ${LANG==='ar'?'متبقي':'left'}</span></div>` : ''}
+    <div class="stats"><span>${pctRaw}% ${LANG==='ar'?'مستخدم':'used'}</span><span class="num">${fmtMoney(Math.max(0,limit-spent))} ${LANG==='ar'?'متبقي':'left'}</span></div>` : ''}
     <div class="field" style="margin-top:12px;margin-bottom:6px;">
       <label>${LANG==='ar'?'الحد الشهري (جنيه)':'Monthly Limit (EGP)'}</label>
       <input type="number" step="10" data-budget-input="${c.id}" value="${limit||''}" placeholder="${LANG==='ar'?'بدون حد محدد':'no limit set'}">

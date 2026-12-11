@@ -593,6 +593,11 @@
 
     .pill-row{gap:6px;}
     .filter-pill{padding:6px 11px;font-size:11.5px;}
+
+    /* Vehicle logs summary: two compact columns instead of a tall stack */
+    #vlogs-summary-strip{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    #vlogs-summary-strip > div{min-width:0!important;padding:9px 11px!important;}
+    #vlogs-summary-strip .num{font-size:13.5px!important;white-space:nowrap;}
   }
 
   /* ---- FOOTER ---- */
@@ -4079,22 +4084,24 @@ function _drawVehicleLogsChart(mode, labels, values, opts){
   }
   canvas.style.display='block'; if(emptyEl) emptyEl.style.display='none';
   const ctx = canvas.getContext('2d');
-  const W = canvas.parentElement.clientWidth - 40, H = 220;
+  const W = canvas.parentElement.clientWidth - 40, H = 240;
   canvas.width = W*window.devicePixelRatio; canvas.height = H*window.devicePixelRatio;
   canvas.style.width = W+'px'; canvas.style.height = H+'px';
   ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-  const pad = {top:26, right:16, bottom:30, left:44};
+  const pad = {top:30, right:16, bottom:32, left:44};
   const cW = W-pad.left-pad.right, cH = H-pad.top-pad.bottom;
   const color = opts.color || '#4C9A8E';
   const fmtVal = opts.formatValue || (v=>v.toFixed(1));
 
   if(mode==='line'){
-    const minVal = Math.min(0, ...values), maxVal = Math.max(...values)*1.15 || 1;
+    const rawMin = Math.min(...values), rawMax = Math.max(...values);
+    const span = (rawMax-rawMin) || rawMax*0.2 || 1;
+    const minVal = Math.max(0, rawMin - span*0.35), maxVal = rawMax + span*0.45;
     const range = (maxVal-minVal) || 1;
     const yOf = v => pad.top+cH-((v-minVal)/range)*cH;
 
     ctx.strokeStyle = 'rgba(100,110,140,0.15)'; ctx.lineWidth = 1;
-    ctx.fillStyle = 'rgba(130,140,165,0.85)'; ctx.font = '10px Inter,sans-serif';
+    ctx.fillStyle = 'rgba(130,140,165,0.9)'; ctx.font = '11px Inter,sans-serif';
     for(let i=0;i<=4;i++){
       const y = pad.top+cH-(i/4)*cH;
       ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
@@ -4108,41 +4115,46 @@ function _drawVehicleLogsChart(mode, labels, values, opts){
       ctx.setLineDash([4,4]); ctx.strokeStyle = 'rgba(230,180,80,0.65)'; ctx.lineWidth = 1.3;
       ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
       ctx.setLineDash([]);
-      // No inline text label here — the average is already shown in the summary strip below the
-      // chart, and a label on the dashed line tends to collide with the nearest data-point label.
+      ctx.fillStyle = 'rgba(217,164,65,0.95)'; ctx.font = '600 10.5px Inter,sans-serif'; ctx.textAlign='left';
+      ctx.fillText(tt('متوسط ','avg ') + fmtVal(avg), pad.left+4, Math.max(12, y-6));
     }
 
-    const step = cW/(values.length-1);
+    const inset = 16;
+    const step = (cW-inset*2)/(values.length-1);
+    const xOf = i => pad.left+inset+i*step;
     ctx.beginPath();
-    values.forEach((v,i)=>{ const x=pad.left+i*step, y=yOf(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
-    ctx.lineTo(pad.left+(values.length-1)*step, pad.top+cH); ctx.lineTo(pad.left, pad.top+cH); ctx.closePath();
+    values.forEach((v,i)=>{ const x=xOf(i), y=yOf(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    ctx.lineTo(xOf(values.length-1), pad.top+cH); ctx.lineTo(xOf(0), pad.top+cH); ctx.closePath();
     const g = ctx.createLinearGradient(0,pad.top,0,pad.top+cH);
     g.addColorStop(0, color+'40'); g.addColorStop(1, color+'00');
     ctx.fillStyle = g; ctx.fill();
 
     ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.lineJoin='round';
-    values.forEach((v,i)=>{ const x=pad.left+i*step, y=yOf(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
+    values.forEach((v,i)=>{ const x=xOf(i), y=yOf(v); i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); });
     ctx.stroke();
 
+    const minI = values.indexOf(rawMin), maxI = values.indexOf(rawMax);
     values.forEach((v,i)=>{
-      const x = pad.left+i*step, y = yOf(v);
+      const x = xOf(i), y = yOf(v);
       ctx.beginPath(); ctx.arc(x,y,3.5,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
-      ctx.fillStyle = _chartInk();
-      ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign='center';
-      ctx.fillText(fmtVal(v), x, Math.max(12, y-9));
+      if(values.length<=8 || i===0 || i===values.length-1 || i===minI || i===maxI){
+        ctx.fillStyle = _chartInk();
+        ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign='center';
+        ctx.fillText(fmtVal(v), x, Math.max(12, y-9));
+      }
     });
 
-    ctx.fillStyle = 'rgba(130,140,165,0.85)'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(130,140,165,0.9)'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center';
     const maxLabels = Math.floor(cW/50);
     const labelStep = Math.max(1, Math.ceil(labels.length/maxLabels));
     labels.forEach((lb,i)=>{
       if(i%labelStep!==0 && i!==labels.length-1) return;
-      ctx.fillText(lb, pad.left+i*step, pad.top+cH+16);
+      ctx.fillText(lb, xOf(i), pad.top+cH+17);
     });
   } else {
     const maxVal = Math.max(...values, 1)*1.15;
     ctx.strokeStyle = 'rgba(100,110,140,0.15)'; ctx.lineWidth = 1;
-    ctx.fillStyle = 'rgba(130,140,165,0.85)'; ctx.font = '10px Inter,sans-serif';
+    ctx.fillStyle = 'rgba(130,140,165,0.9)'; ctx.font = '11px Inter,sans-serif';
     for(let i=0;i<=4;i++){
       const y = pad.top+cH-(i/4)*cH;
       ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(pad.left+cW,y); ctx.stroke();
@@ -4168,7 +4180,7 @@ function _drawVehicleLogsChart(mode, labels, values, opts){
       ctx.fillStyle = _chartInk(); ctx.font = '600 11px Inter,sans-serif'; ctx.textAlign='center';
       ctx.fillText(fmtVal(v), x+barW/2, Math.max(12, y-8));
     });
-    ctx.fillStyle = 'rgba(130,140,165,0.85)'; ctx.font = '10px Inter,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(130,140,165,0.9)'; ctx.font = '11px Inter,sans-serif'; ctx.textAlign = 'center';
     labels.forEach((lb,i)=>{
       ctx.fillText(lb, pad.left+i*step+step/2, pad.top+cH+16);
     });
@@ -4815,7 +4827,7 @@ function renderVehicleLogsPanel(){
       .sort((a,b)=>a.date.localeCompare(b.date));
     chartHeader.innerHTML = `<div style="font-weight:700;font-size:14px;">${LANG==='ar'?'كفاءة الوقود':'Fuel Efficiency'} — ${v?v.name:''}</div>
       <div class="help-text" style="margin:2px 0 0 0;">${LANG==='ar'?'كم/لتر لكل تعبئة، محسوبة منذ آخر تعبئة وقود لهذه المركبة':'km/L per fill-up, measured since the previous fuel entry for this vehicle'}</div>`;
-    _drawVehicleLogsChart('line', series.map(l=>fmtDate(l.date)), series.map(l=>l.kmPerLiter), {
+    _drawVehicleLogsChart('line', series.map(l=>l.date.slice(8,10)+'/'+l.date.slice(5,7)), series.map(l=>l.kmPerLiter), {
       showAverage: true, emptyText: LANG==='ar'?'سجّل تعبئتين وقود على الأقل مع قراءة العداد لرؤية الترند':'Log at least 2 fuel fill-ups with odometer readings for this vehicle to see a trend'
     });
   } else {

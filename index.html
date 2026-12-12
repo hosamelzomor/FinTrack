@@ -4437,7 +4437,7 @@ function renderRepInsights(){
   });
   const sorted = Object.entries(groups).sort((a,b)=>b[1].total-a[1].total);
   const fixedIds = new Set();
-  ['cat_commit','cat_home','cat_car','cat_personal','cat_celia_school'].forEach(id=>categoryAndDescendantIds(id).forEach(x=>fixedIds.add(x)));
+  ['cat_commit','cat_celia_school','cat_internet','cat_electricity','cat_meat'].forEach(id=>categoryAndDescendantIds(id).forEach(x=>fixedIds.add(x)));
   let fixed=0; entries.forEach(e=>{ if(fixedIds.has(e.categoryId)) fixed+=toEGP(e.amount,e.currency); });
   const variable = total-fixed;
   const pct = v=>Math.round(v/total*100);
@@ -4477,7 +4477,7 @@ function renderRepInsights(){
       ${fvBreak('__fixed', e=>fixedIds.has(e.categoryId))}
       ${fvRow(tt('متغير','Variable'), variable, 'var(--positive)', '__variable')}
       ${fvBreak('__variable', e=>!fixedIds.has(e.categoryId))}
-      <div class="meta" style="margin-top:8px;">${tt('الثابت = بيت وعربية وشخصي والتزامات ومدرسة · المتغير = الباقي','Fixed = home, car, personal, commitments, school · Variable = the rest')}</div>
+      <div class="meta" style="margin-top:8px;">${tt('الثابت = التزامات ومدرسة وإنترنت وكهرباء ولحوم · المتغير = الباقي','Fixed = commitments, school, internet, electricity, meat · Variable = the rest')}</div>
     </div>
   </div>`;
 }

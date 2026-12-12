@@ -4293,6 +4293,13 @@ function drillToTransactions(catId, mKey){
   showView('transactions');
 }
 document.getElementById('view-reports').addEventListener('click', e=>{
+  const tog = e.target.closest('[data-toggle-subs]');
+  if(tog){
+    const box = document.querySelector(`[data-subs-of="${tog.dataset.toggleSubs}"]`);
+    const arrow = tog.querySelector('[data-arrow]');
+    if(box){ const open = box.style.display!=='none'; box.style.display = open?'none':'block'; if(arrow) arrow.style.transform = open?'':'rotate(90deg)'; }
+    return;
+  }
   const el = e.target.closest('[data-drill-cat],[data-drill-month]');
   if(!el) return;
   drillToTransactions(el.dataset.drillCat || null, el.dataset.drillMonth || '');
@@ -4439,15 +4446,17 @@ function renderRepInsights(){
   let html = '';
   for(const [rootId,g] of sorted){
     const rootCat = categoryById(rootId);
-    html += `<div style="display:flex;align-items:center;gap:10px;margin-top:12px;"><span style="flex:1.25;min-width:0;font-size:13px;font-weight:700;">${rootCat?rootCat.name:rootId}</span>${bar(g.total,'var(--accent)')}${amt(g.total)}</div>`;
     const subs = Object.entries(g.subs).sort((a,b)=>b[1]-a[1]);
     const onlySelf = subs.length===1 && subs[0][0]===rootId;
+    html += `<div ${onlySelf?'':`data-toggle-subs="${rootId}" style="cursor:pointer;"`} style="display:flex;align-items:center;gap:10px;margin-top:12px;${onlySelf?'':'cursor:pointer;'}"><span style="flex:1.25;min-width:0;font-size:13px;font-weight:700;">${onlySelf?'':'<span data-arrow style="display:inline-block;transition:transform .15s;">▸</span> '}${rootCat?rootCat.name:rootId}</span>${bar(g.total,'var(--accent)')}${amt(g.total)}</div>`;
     if(!onlySelf){
+      html += `<div data-subs-of="${rootId}" style="display:none;">`;
       for(const [subId,v] of subs){
         const subCat = categoryById(subId);
         const label = subId===rootId ? tt('مباشر','Direct') : (subCat?subCat.name:subId);
         html += `<div data-drill-cat="${subId}" title="${tt('اضغط لعرض المعاملات','Tap to see the transactions')}" style="display:flex;align-items:center;gap:10px;margin-top:6px;padding-inline-start:16px;cursor:pointer;"><span style="flex:1.25;min-width:0;font-size:12.5px;color:var(--text-muted);">↳ ${label}</span>${bar(v,'var(--accent)')}${amt(v)}</div>`;
       }
+      html += `</div>`;
     }
   }
   const fvRow = (label,v,color)=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><span style="flex:1.25;min-width:0;font-size:12.5px;">${label}</span>${bar(v,color)}${amt(v)}</div>`;

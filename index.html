@@ -4406,35 +4406,59 @@ function renderReports(){
 
 function renderRepInsights(){
   const el = document.getElementById('rep-insights'); if(!el) return;
-  const mKey = thisMonthKey();
-  const entries = allExpenseEntries().filter(e=>monthKey(e.date)===mKey && !isAdjustmentCategory(e.categoryId));
+  const {from,to} = _repRange();
+  const selIds = _repTreeCtrl ? _repTreeCtrl.getSelectedIds() : new Set();
+  const useCat = selIds.size>0;
+  const entries = allExpenseEntries().filter(e=>{
+    const mk = monthKey(e.date);
+    if(from && mk<from) return false;
+    if(to && mk>to) return false;
+    if(useCat && !selIds.has(e.categoryId)) return false;
+    return true;
+  });
   const total = entries.reduce((s,e)=>s+toEGP(e.amount,e.currency),0);
   if(total<=0){ el.innerHTML=''; return; }
-  const byCat = {};
-  entries.forEach(e=>{ byCat[e.categoryId]=(byCat[e.categoryId]||0)+toEGP(e.amount,e.currency); });
-  const top = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  // Group by parent category, keep every subcategory under it
+  const rootOf = id=>{ let c=categoryById(id), g=0; while(c && c.parentId && g++<6){ const par=categoryById(c.parentId); if(!par) break; c=par; } return c ? c.id : id; };
+  const groups = {};
+  entries.forEach(e=>{
+    const r = rootOf(e.categoryId);
+    if(!groups[r]) groups[r]={total:0, subs:{}};
+    const v = toEGP(e.amount,e.currency);
+    groups[r].total += v;
+    groups[r].subs[e.categoryId] = (groups[r].subs[e.categoryId]||0) + v;
+  });
+  const sorted = Object.entries(groups).sort((a,b)=>b[1].total-a[1].total);
   const fixedIds = new Set();
   ['cat_commit','cat_celia_school','cat_internet','cat_electricity'].forEach(id=>categoryAndDescendantIds(id).forEach(x=>fixedIds.add(x)));
   let fixed=0; entries.forEach(e=>{ if(fixedIds.has(e.categoryId)) fixed+=toEGP(e.amount,e.currency); });
   const variable = total-fixed;
-  const row = (label,v,color,catId)=>`<div ${catId?`data-drill-cat="${catId}" data-drill-month="${mKey}" title="${tt('اضغط لعرض المعاملات','Tap to see the transactions')}"`:''} style="display:flex;align-items:center;gap:10px;margin-top:8px;${catId?'cursor:pointer;':''}"><span style="flex:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;">${label}</span><div class="progress-bar" style="flex:1;margin:0;min-width:36px;"><div class="fill" style="width:${Math.min(100,Math.round(v/total*100))}%;background:${color};"></div></div><span class="num" style="flex:none;white-space:nowrap;text-align:end;font-size:12.5px;">EGP ${fmtMoney(v)} · ${Math.round(v/total*100)}%</span></div>`;
-  let note='';
-  for(const [id,v] of top.slice(0,3)){
-    const avg = categoryAvgSpend(id,3);
-    if(avg>0 && v > avg*2.5 && v>1000){
-      note = `<div class="meta" style="margin-top:10px;">${tt(`💡 بند (${categoryLabel(id)}) شكله مصروف دوري كبير الشهر ده — متوسطه الشهري ~EGP ${fmtMoney(avg)}، فالأحسن تحجزله المبلغ ده كل شهر بدل ما يفاجئك.`, `💡 (${categoryLabel(id)}) looks like a large periodic expense this month — it averages ~EGP ${fmtMoney(avg)}/month, so setting that aside monthly avoids the surprise.`)}</div>`;
-      break;
+  const pct = v=>Math.round(v/total*100);
+  const bar = (v,color)=>`<div class="progress-bar" style="flex:1;margin:0;min-width:36px;"><div class="fill" style="width:${Math.min(100,pct(v))}%;background:${color};"></div></div>`;
+  const amt = v=>`<span class="num" style="flex:none;white-space:nowrap;text-align:end;font-size:12.5px;">EGP ${fmtMoney(v)} · ${pct(v)}%</span>`;
+  let html = '';
+  for(const [rootId,g] of sorted){
+    const rootCat = categoryById(rootId);
+    html += `<div style="display:flex;align-items:center;gap:10px;margin-top:12px;"><span style="flex:1.25;min-width:0;font-size:13px;font-weight:700;">${rootCat?rootCat.name:rootId}</span>${bar(g.total,'var(--accent)')}${amt(g.total)}</div>`;
+    const subs = Object.entries(g.subs).sort((a,b)=>b[1]-a[1]);
+    const onlySelf = subs.length===1 && subs[0][0]===rootId;
+    if(!onlySelf){
+      for(const [subId,v] of subs){
+        const subCat = categoryById(subId);
+        const label = subId===rootId ? tt('مباشر','Direct') : (subCat?subCat.name:subId);
+        html += `<div data-drill-cat="${subId}" title="${tt('اضغط لعرض المعاملات','Tap to see the transactions')}" style="display:flex;align-items:center;gap:10px;margin-top:6px;padding-inline-start:16px;cursor:pointer;"><span style="flex:1.25;min-width:0;font-size:12.5px;color:var(--text-muted);">↳ ${label}</span>${bar(v,'var(--accent)')}${amt(v)}</div>`;
+      }
     }
   }
+  const fvRow = (label,v,color)=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><span style="flex:1.25;min-width:0;font-size:12.5px;">${label}</span>${bar(v,color)}${amt(v)}</div>`;
   el.innerHTML = `<div class="card" style="padding:14px 16px;">
-    <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;">${tt('فلوسك راحت فين الشهر ده','Where your money went this month')}</div>
-    ${top.map(([id,v])=>row(categoryLabel(id), v, 'var(--accent)', id)).join('')}
+    <div style="font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em;">${tt('فلوسك راحت فين','Where your money went')}</div>
+    ${html}
     <div style="border-top:1px dashed var(--border);margin-top:12px;padding-top:4px;">
-      ${row(tt('ثابت','Fixed'), fixed, 'var(--warning)')}
-      ${row(tt('متغير','Variable'), variable, 'var(--positive)')}
+      ${fvRow(tt('ثابت','Fixed'), fixed, 'var(--warning)')}
+      ${fvRow(tt('متغير','Variable'), variable, 'var(--positive)')}
       <div class="meta" style="margin-top:8px;">${tt('الثابت = التزامات ومدرسة وفواتير · المتغير = في إيدك تتحكم فيه','Fixed = commitments, school, bills · Variable = in your control')}</div>
     </div>
-    ${note}
   </div>`;
 }
 function _renderReportsInner(){

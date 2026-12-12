@@ -4448,7 +4448,7 @@ function renderRepInsights(){
     const rootCat = categoryById(rootId);
     const subs = Object.entries(g.subs).sort((a,b)=>b[1]-a[1]);
     const onlySelf = subs.length===1 && subs[0][0]===rootId;
-    html += `<div ${onlySelf?'':`data-toggle-subs="${rootId}" style="cursor:pointer;"`} style="display:flex;align-items:center;gap:10px;margin-top:12px;${onlySelf?'':'cursor:pointer;'}"><span style="flex:1.25;min-width:0;font-size:13px;font-weight:700;">${onlySelf?'':'<span data-arrow style="display:inline-block;transition:transform .15s;">▸</span> '}${rootCat?rootCat.name:rootId}</span>${bar(g.total,'var(--accent)')}${amt(g.total)}</div>`;
+    html += `<div ${onlySelf?'':`data-toggle-subs="${rootId}"`} style="display:flex;align-items:center;gap:10px;margin-top:12px;${onlySelf?'':'cursor:pointer;'}"><span style="flex:1.25;min-width:0;font-size:13px;font-weight:700;">${onlySelf?'':'<span data-arrow style="display:inline-block;transition:transform .15s;">▸</span> '}${rootCat?rootCat.name:rootId}</span>${bar(g.total,'var(--accent)')}${amt(g.total)}</div>`;
     if(!onlySelf){
       html += `<div data-subs-of="${rootId}" style="display:none;">`;
       for(const [subId,v] of subs){

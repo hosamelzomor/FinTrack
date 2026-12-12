@@ -2015,6 +2015,19 @@ function categoryLabel(id){
   }
   return c.name;
 }
+// Fixed vs variable is set per category (branch level) by the user via the
+// category edit form (isFixed flag). Until set, these defaults apply.
+const FIXED_DEFAULT_IDS = ['cat_commit','cat_celia_school','cat_internet','cat_electricity','cat_meat'];
+function isFixedCategory(id){
+  let c = categoryById(id), guard=0;
+  while(c && guard++<6){
+    if(c.isFixed===true) return true;
+    if(c.isFixed===false) return false;
+    if(FIXED_DEFAULT_IDS.includes(c.id)) return true;
+    c = c.parentId ? categoryById(c.parentId) : null;
+  }
+  return false;
+}
 
 // A payment is "live" unless the transaction it is linked to has been moved to Deleted.
 // Cash payments recorded with no transaction (older data) are always live.
@@ -3721,14 +3734,14 @@ function renderCategories(){
       const children = DB.categories.filter(c=>c.parentId===p.id);
       return `<div class="card" style="margin-bottom:10px;padding:12px 14px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div style="font-weight:600;font-size:13.5px;">${p.name}</div>
+          <div style="font-weight:600;font-size:13.5px;">${p.name}${type==='expense'&&isFixedCategory(p.id)?` <span style="font-size:9px;color:var(--warning);font-weight:700;">FIXED</span>`:''}</div>
           <div style="display:flex;gap:6px;">
             <button class="btn ghost sm" data-edit-cat="${p.id}">${t('btn_edit')}</button>
             <button class="btn ghost sm" data-del-cat="${p.id}">${t('btn_delete')}</button>
           </div>
         </div>
         ${children.length ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
-          ${children.map(c=>`<span class="tag" style="display:flex;align-items:center;gap:6px;">${c.name}
+          ${children.map(c=>`<span class="tag" style="display:flex;align-items:center;gap:6px;">${c.name}${type==='expense'&&isFixedCategory(c.id)?` <span style="font-size:9px;color:var(--warning);font-weight:700;">FIXED</span>`:''}
             <span data-edit-cat="${c.id}" style="cursor:pointer;opacity:.7;font-size:10px;" title="${tt('تعديل','Edit')}">✎</span>
             <span data-del-cat="${c.id}" style="cursor:pointer;opacity:.6;">✕</span></span>`).join('')}
         </div>` : ''}
@@ -4436,9 +4449,7 @@ function renderRepInsights(){
     groups[r].subs[e.categoryId] = (groups[r].subs[e.categoryId]||0) + v;
   });
   const sorted = Object.entries(groups).sort((a,b)=>b[1].total-a[1].total);
-  const fixedIds = new Set();
-  ['cat_commit','cat_celia_school','cat_internet','cat_electricity','cat_meat'].forEach(id=>categoryAndDescendantIds(id).forEach(x=>fixedIds.add(x)));
-  let fixed=0; entries.forEach(e=>{ if(fixedIds.has(e.categoryId)) fixed+=toEGP(e.amount,e.currency); });
+  let fixed=0; entries.forEach(e=>{ if(isFixedCategory(e.categoryId)) fixed+=toEGP(e.amount,e.currency); });
   const variable = total-fixed;
   const pct = v=>Math.round(v/total*100);
   const bar = (v,color)=>`<div class="progress-bar" style="flex:1;margin:0;min-width:36px;"><div class="fill" style="width:${Math.min(100,pct(v))}%;background:${color};"></div></div>`;
@@ -4474,10 +4485,10 @@ function renderRepInsights(){
     ${html}
     <div style="border-top:1px dashed var(--border);margin-top:12px;padding-top:4px;">
       ${fvRow(tt('ثابت','Fixed'), fixed, 'var(--warning)', '__fixed')}
-      ${fvBreak('__fixed', e=>fixedIds.has(e.categoryId))}
+      ${fvBreak('__fixed', e=>isFixedCategory(e.categoryId))}
       ${fvRow(tt('متغير','Variable'), variable, 'var(--positive)', '__variable')}
-      ${fvBreak('__variable', e=>!fixedIds.has(e.categoryId))}
-      <div class="meta" style="margin-top:8px;">${tt('الثابت = التزامات ومدرسة وإنترنت وكهرباء ولحوم · المتغير = الباقي','Fixed = commitments, school, internet, electricity, meat · Variable = the rest')}</div>
+      ${fvBreak('__variable', e=>!isFixedCategory(e.categoryId))}
+      <div class="meta" style="margin-top:8px;">${tt('الثابت/المتغير بيتحدد لكل فرع من تعديل الفئة','Fixed/variable is set per branch in the category edit form')}</div>
     </div>
   </div>`;
 }
@@ -5567,6 +5578,10 @@ function openModal(kind, ctx={}){
           <label>${tt('الفئة الرئيسية (اختياري)','Parent category (optional)')}</label>
           <select name="parentId" id="cat-parent-select"><option value="">${tt('— بدون (رئيسية) —','— None (top-level) —')}</option>${categoryParentOptions('expense')}</select>
         </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" name="isFixed" value="1" style="width:auto;"> ${tt('مصروف ثابت (Fixed)','Fixed expense')}</label>
+          <div class="help-text">${tt('بيحدد الفرع ده يتحسب ثابت ولا متغير في التقارير.','Sets whether this branch counts as fixed or variable in Reports.')}</div>
+        </div>
         <div class="field" id="cat-vlt-field" style="display:none;">
           <label>${tt('نوع سجل المركبة','Vehicle log type')}</label>
           <select name="vehicleLogType">${vehicleLogTypeOptions()}</select>
@@ -5606,6 +5621,10 @@ function openModal(kind, ctx={}){
             ${parentOpts}
           </select>
         </div>
+        ${cat.type==='expense' ? `<div class="field">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" name="isFixed" value="1" ${isFixedCategory(cat.id)?'checked':''} style="width:auto;"> ${tt('مصروف ثابت (Fixed)','Fixed expense')}</label>
+          <div class="help-text">${tt('بيحدد الفرع ده يتحسب ثابت ولا متغير في التقارير.','Sets whether this branch counts as fixed or variable in Reports.')}</div>
+        </div>` : ''}
         <div class="field" id="cat-edit-vlt-field" style="display:${isVehicleParent?'block':'none'};">
           <label>${tt('نوع سجل المركبة','Vehicle log type')}</label>
           <select name="vehicleLogType">${vehicleLogTypeOptions(cat.vehicleLogType)}</select>
@@ -6544,7 +6563,8 @@ const submitHandlers = {
     const isVehicleParent = data.parentId==='cat_car' || data.parentId==='cat_scooter';
     DB.categories.push({
       id:uid('cat'), name:data.name.trim(), type:data.type, parentId: data.parentId || null,
-      vehicleLogType: isVehicleParent ? (data.vehicleLogType || 'other') : undefined
+      vehicleLogType: isVehicleParent ? (data.vehicleLogType || 'other') : undefined,
+      isFixed: data.type==='expense' ? !!data.isFixed : undefined
     });
     saveDB(); toast(tt('اتعملت الفئة','Category created'));
   },
@@ -6554,6 +6574,7 @@ const submitHandlers = {
     cat.name = data.name.trim();
     cat.parentId = data.parentId || null;
     const isVehicleParent = cat.parentId==='cat_car' || cat.parentId==='cat_scooter';
+    if(cat.type==='expense') cat.isFixed = !!data.isFixed;
     if(isVehicleParent) cat.vehicleLogType = data.vehicleLogType || cat.vehicleLogType || 'other';
     else delete cat.vehicleLogType; // no longer under a vehicle parent — the field is meaningless here
     saveDB(); toast(t('cat_updated'));

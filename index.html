@@ -891,8 +891,8 @@
       en: {'guide-content-vehicles': '<div class="g-section-title">🚗 Vehicles</div><p class="g-p">The Vehicles section tracks every detail of your car or scooter expenses: fuel, maintenance, oil changes, documents, and consumable parts.</p><div class="g-section-title">Adding a Vehicle</div><div class="g-table-wrap"><table><thead><tr><th>Field</th><th>Explanation</th></tr></thead><tbody><tr><td><strong>Name</strong></td><td>A name you\'ll recognize (the car, the scooter...)</td></tr><tr><td><strong>Type</strong></td><td>🚗 Car or 🛵 Scooter</td></tr><tr><td><strong>Plate Number</strong></td><td>Optional — reference only</td></tr><tr><td><strong>Oil Change Interval</strong></td><td>e.g. 5000 km — the system warns you as you approach it</td></tr><tr><td><strong>Tank Range</strong></td><td>How many km on a full tank</td></tr></tbody></table></div><div class="g-section-title">Log Types</div><div class="g-cards"><div class="g-card"><div class="g-card-title">⛽ Fuel</div><div class="g-card-body">Enter the amount and odometer — the system calculates fuel efficiency (km/L) automatically.</div></div><div class="g-card"><div class="g-card-title">🔧 Maintenance</div><div class="g-card-body">Any general maintenance linked to a specific part, to track its lifespan.</div></div><div class="g-card"><div class="g-card-title">🛢️ Oil Change</div><div class="g-card-body">Logging an oil change automatically resets the Oil Interval counter.</div></div><div class="g-card"><div class="g-card-title">💰 Asset</div><div class="g-card-body">Any purchase linked to the vehicle (accessories, tires, battery...).</div></div></div><div class="g-section-title">Editing a Vehicle</div><p class="g-p">Click the <strong>Edit</strong> button next to a vehicle to change its name, type, oil interval, or tank range at any time.</p><div class="g-callout tip">📍 <strong>Manual odometer reading:</strong> setting a value in "Manual last odometer reading" while editing makes every vehicle calculation (km until next oil change, remaining fuel range, part wear) use that number instead of the last odometer from a transaction &mdash; useful if you missed logging a transaction with an odometer reading, or just want to correct it by hand. A "manual" tag appears on the vehicle card when this is active. Clear the field to go back to the automatic transaction-derived value.</div><div class="g-callout tip">🔗 <strong>Transaction integration:</strong> If you log a fuel expense from the Transactions page and pick the "Fuel" category while specifying the vehicle and odometer — the system adds a vehicle log automatically.</div><div class="g-section-title">All Logs &mdash; Filtering &amp; Distance</div><p class="g-p">Switch to <strong>All Logs</strong> to see every entry across a vehicle history in one table, with summary cards for entry count, total spend, average km/L, and (once a specific vehicle is selected) its last known odometer reading and the distance covered within the current filter.</p><div class="g-callout tip">🔍 <strong>Multi-select Type filter:</strong> the Type dropdown lists the actual categories used on that vehicle logs (not a fixed list) &mdash; so a custom category like "Add Oil" shows up as its own filterable option, distinct from "Oil Change".</div><div class="g-callout tip">📏 <strong>Distance per category:</strong> the Distance column is calculated since the previous entry of the SAME category, just like fuel efficiency is calculated since the previous fill-up &mdash; so "Gearbox Oil Change" is measured against the last gearbox oil change, not whatever log happened to be entered right before it.</div><div class="g-callout tip">🛢️ <strong>Oil change vs. top-up:</strong> the "km until next oil change" reminder only resets on a category whose name contains "change" (e.g. "Oil Change") &mdash; a partial top-up category like "Add Oil" is tracked and shown in the log, but does not reset the interval.</div><div class="g-callout tip">🧮 <strong>Total row:</strong> the "All Logs" table shows a totals row summing the Amount and Distance columns (only those two &mdash; odometer and km/L are point-in-time readings or averages, not meaningful to sum) across every entry matching the current filter.</div>'}
     },
     budgets: {
-      ar: {'guide-content-budgets': '<div class="g-section-title">🎯 الميزانيات (Budgets)</div><p class="g-p">من صفحة الميزانيات تقدر تحدد حد شهري لكل فئة. النظام بيحسب المتوسط من آخر 3 شهور ويقترح عليك رقم مناسب.</p><div class="g-section-title">كيف تستخدمها</div><div class="g-steps"><div class="g-step"><div class="g-step-n">1</div><div class="g-step-b"><div class="g-step-title">اكتب الحد في الحقل</div><div class="g-step-desc">بجانب كل فئة في الصفحة فيه حقل للمبلغ — اكتب فيه حدك الشهري المطلوب.</div></div></div><div class="g-step"><div class="g-step-n">2</div><div class="g-step-b"><div class="g-step-title">أو استخدم "Use average"</div><div class="g-step-desc">النظام يحط المتوسط من آخر 3 شهور تلقائياً كحد مقترح.</div></div></div><div class="g-step"><div class="g-step-n">3</div><div class="g-step-b"><div class="g-step-title">تابع الـ Progress</div><div class="g-step-desc">كل فئة بتعرض شريط بيوضح كام اتصرف من الحد. 🟢 On track | 🔴 Over budget.</div></div></div><div class="g-step"><div class="g-step-n">4</div><div class="g-step-b"><div class="g-step-title">شيك على الملخص فوق</div><div class="g-step-desc">في أعلى الصفحة هتلاقي 3 كروت: دخل الشهر الحالي، إجمالي المبالغ اللي حطيتها في كل الميزانيات، والفرق بينهم. لو إجمالي الميزانيات بقى أكبر من دخلك، الكارت الأخير هيبان باللون الأحمر وهتوصلك رسالة تنبيه لما تضيف أو تعدّل حد شهري.</div></div><div class="g-step"><div class="g-step-n">5</div><div class="g-step-b"><div class="g-step-title">بنود دورية كبيرة (احتياطي)</div><div class="g-step-desc">مصروف كبير بيتكرر كل كام شهر (مدرسة كل 3 شهور، رخصة عربية كل 3 سنين) ما تحطوش حد شهري. اختار نوع الميزانية "دوري (احتياطي)" واكتب مبلغ الدورة وعدد الشهور وحساب الاحتياطي وتاريخ الاستحقاق. النظام هيحسب قسط شهري محجوز (المبلغ ÷ الشهور) ويضيفه لإجمالي المحدد بدل المبلغ الكبير كله. حوّل القسط لحساب الاحتياطي كل شهر، ووقت الدفع ادفع من حساب الاحتياطي نفسه فشهر الدفع ما يبقاش أحمر. التنبيه الأحمر بيظهر بس لو الاحتياطي مش هيكفي عند الاستحقاق أو الفلوس الحرة بقت سالبة.</div></div></div></div>'},
-      en: {'guide-content-budgets': '<div class="g-section-title">🎯 Budgets</div><p class="g-p">From the Budgets page you can set a monthly limit per category. The system computes the average of the last 3 months and suggests a suitable number.</p><div class="g-section-title">How to Use It</div><div class="g-steps"><div class="g-step"><div class="g-step-n">1</div><div class="g-step-b"><div class="g-step-title">Type the limit into the field</div><div class="g-step-desc">Next to each category on the page there\'s an amount field — enter your desired monthly limit.</div></div></div><div class="g-step"><div class="g-step-n">2</div><div class="g-step-b"><div class="g-step-title">Or use "Use average"</div><div class="g-step-desc">The system automatically fills in the average of the last 3 months as a suggested limit.</div></div></div><div class="g-step"><div class="g-step-n">3</div><div class="g-step-b"><div class="g-step-title">Track the progress bar</div><div class="g-step-desc">Each category shows a bar indicating how much of the limit has been spent. 🟢 On track | 🔴 Over budget.</div></div></div><div class="g-step"><div class="g-step-n">4</div><div class="g-step-b"><div class="g-step-title">Check the summary at the top</div><div class="g-step-desc">At the top of the page you\'ll see 3 cards: this month\'s income, the total you\'ve set across all budgets, and the difference between them. If your total budgets exceed your income, the last card turns red and you\'ll get a warning toast whenever you add or edit a monthly limit.</div></div><div class=\"g-step\"><div class=\"g-step-n\">5</div><div class="g-step-b"><div class="g-step-title">Big periodic expenses (sinking fund)</div><div class="g-step-desc">A big expense that repeats every few months (school fees every 3 months, car licence every 3 years) should not be a monthly limit. Set the budget kind to "Periodic (sinking fund)" and enter the cycle amount, cycle months, reserve account and next due date. The system provisions it monthly (amount ÷ months) and counts only that provision in the totals. Transfer the provision to the reserve account each month, and pay from that reserve account when due so the payment month does not go red. A red alert appears only if the reserve cannot cover the lump by its due date, or free money goes negative.</div></div></div></div>'}
+      ar: {'guide-content-budgets': '<div class="g-section-title">🎯 الميزانيات (Budgets)</div><p class="g-p">من صفحة الميزانيات تقدر تحدد حد شهري لكل فئة. النظام بيحسب المتوسط من آخر 3 شهور ويقترح عليك رقم مناسب.</p><div class="g-section-title">كيف تستخدمها</div><div class="g-steps"><div class="g-step"><div class="g-step-n">1</div><div class="g-step-b"><div class="g-step-title">اكتب الحد في الحقل</div><div class="g-step-desc">بجانب كل فئة في الصفحة فيه حقل للمبلغ — اكتب فيه حدك الشهري المطلوب.</div></div></div><div class="g-step"><div class="g-step-n">2</div><div class="g-step-b"><div class="g-step-title">أو استخدم "Use average"</div><div class="g-step-desc">النظام يحط المتوسط من آخر 3 شهور تلقائياً كحد مقترح.</div></div></div><div class="g-step"><div class="g-step-n">3</div><div class="g-step-b"><div class="g-step-title">تابع الـ Progress</div><div class="g-step-desc">كل فئة بتعرض شريط بيوضح كام اتصرف من الحد. 🟢 On track | 🔴 Over budget.</div></div></div><div class="g-step"><div class="g-step-n">4</div><div class="g-step-b"><div class="g-step-title">شيك على الملخص فوق</div><div class="g-step-desc">في أعلى الصفحة هتلاقي 3 كروت: دخل الشهر الحالي، إجمالي المبالغ اللي حطيتها في كل الميزانيات، والفرق بينهم. لو إجمالي الميزانيات بقى أكبر من دخلك، الكارت الأخير هيبان باللون الأحمر وهتوصلك رسالة تنبيه لما تضيف أو تعدّل حد شهري.</div></div></div></div>'},
+      en: {'guide-content-budgets': '<div class="g-section-title">🎯 Budgets</div><p class="g-p">From the Budgets page you can set a monthly limit per category. The system computes the average of the last 3 months and suggests a suitable number.</p><div class="g-section-title">How to Use It</div><div class="g-steps"><div class="g-step"><div class="g-step-n">1</div><div class="g-step-b"><div class="g-step-title">Type the limit into the field</div><div class="g-step-desc">Next to each category on the page there\'s an amount field — enter your desired monthly limit.</div></div></div><div class="g-step"><div class="g-step-n">2</div><div class="g-step-b"><div class="g-step-title">Or use "Use average"</div><div class="g-step-desc">The system automatically fills in the average of the last 3 months as a suggested limit.</div></div></div><div class="g-step"><div class="g-step-n">3</div><div class="g-step-b"><div class="g-step-title">Track the progress bar</div><div class="g-step-desc">Each category shows a bar indicating how much of the limit has been spent. 🟢 On track | 🔴 Over budget.</div></div></div><div class="g-step"><div class="g-step-n">4</div><div class="g-step-b"><div class="g-step-title">Check the summary at the top</div><div class="g-step-desc">At the top of the page you\'ll see 3 cards: this month\'s income, the total you\'ve set across all budgets, and the difference between them. If your total budgets exceed your income, the last card turns red and you\'ll get a warning toast whenever you add or edit a monthly limit.</div></div></div></div>'}
     },
     reports: {
       ar: {'guide-content-reports': '<div class="g-section-title">📈 التقارير (Reports)</div><p class="g-p">صفحة التقارير بتعطيك نظرة تحليلية على مصاريفك ودخلك مع إمكانية الفلترة بالفترة والفئة.</p><div class="g-section-title">الفلاتر المتاحة</div><div class="g-table-wrap"><table><thead><tr><th>الفلتر</th><th>الخيارات</th></tr></thead><tbody><tr><td><strong>الفترة</strong></td><td>كل الوقت / هذه السنة / آخر 6 أشهر / آخر 3 أشهر / هذا الشهر / تخصيص</td></tr><tr><td><strong>الفئة</strong></td><td>قائمة شجرية متعددة الاختيار — parent أو sub-categories</td></tr></tbody></table></div><div class="g-section-title">ما تشوفه في التقارير</div><div class="g-card"><div class="g-card-body">📊 <strong>الرسم البياني الشهري:</strong> Bar/Line chart للمصاريف شهر بشهر<br><br>🗂️ <strong>جدول الفئات:</strong> مجموع كل فئة للشهر الحالي + للفترة الكلية<br><br>📅 <strong>التفصيل الشهري:</strong> مجموع المصاريف شهر بشهر بترتيب تنازلي</div></div><div class="g-section-title">نصائح للتقارير</div><div class="g-card"><div class="g-card-body">📊 فلتر بفئة واحدة لمعرفة مصاريفها بالضبط<br>📅 اختار آخر 3 أشهر عشان تشوف ترند مصاريفك<br>🎯 قارن التقارير مع الميزانيات للتحكم الكامل في الصرف</div></div>'},
@@ -2416,9 +2416,9 @@ function vehicleOptionsAll(selectedId){
 // transaction with the same category, so they're skipped here to avoid double-counting.
 function allExpenseEntries(){
   const txnEntries = activeTransactions().filter(t=>t.type==='expense' && !isAdjustmentCategory(t.categoryId))
-    .map(t=>({categoryId:t.categoryId,amount:t.amount,currency:t.currency,date:t.date,source:'transaction',note:t.note,accountId:t.accountId}));
+    .map(t=>({categoryId:t.categoryId,amount:t.amount,currency:t.currency,date:t.date,source:'transaction',note:t.note}));
   const cmPmtEntries = DB.commitmentPayments.filter(p=>!p.linkedTransactionId)
-    .map(p=>({categoryId:'cat_commit',amount:p.amount,currency:'EGP',date:p.date,source:'commitment',accountId:null}));
+    .map(p=>({categoryId:'cat_commit',amount:p.amount,currency:'EGP',date:p.date,source:'commitment'}));
   return txnEntries.concat(cmPmtEntries);
 }
 function liveExpenseEntries(){
@@ -2443,91 +2443,11 @@ function categoryAvgSpend(catId, monthsCount){
   return monthsCount ? total / monthsCount : 0;
 }
 function budgetFor(catId){ return DB.budgets.find(b=>b.categoryId===catId); }
-
-/* ---------------- PERIODIC (SINKING FUND) BUDGETS ----------------
-   A periodic budget is a big lump that repeats every cycleMonths (school fees every
-   3 months, car licence every 36). Instead of charging the whole lump to the payment
-   month, it is provisioned monthly (cycleAmount / cycleMonths) into a linked reserve
-   account. The payment itself, when made FROM that reserve account, is excluded from
-   budget-spent math (it still shows in Reports/transactions), so the payment month
-   does not go red. A payment from any other account still counts normally — that is
-   the honest signal the reserve was not used or was insufficient. */
-function isPeriodicBudget(b){ return !!(b && b.kind==='periodic'); }
-function periodicProvision(b){
-  const amt = Number(b && b.cycleAmount) || 0, months = Number(b && b.cycleMonths) || 0;
-  return (amt>0 && months>0) ? amt/months : 0;
-}
-function periodicStarted(b, mKey){ return !b.startMonth || b.startMonth <= mKey; }
-function categoryIsWithin(catId, ancestorId){
-  let cur = categoryById(catId), guard = 0;
-  while(cur && guard++ < 8){
-    if(cur.id === ancestorId) return true;
-    cur = cur.parentId ? categoryById(cur.parentId) : null;
-  }
-  return false;
-}
-function isReserveFundedPeriodicExpense(e){
-  if(!e || !e.accountId) return false;
-  return DB.budgets.some(b=> isPeriodicBudget(b) && b.reserveAccountId===e.accountId && categoryIsWithin(e.categoryId, b.categoryId));
-}
-// Budget spent for a category in a month: same entries as categoryTotal, minus
-// reserve-funded periodic payments. nested=true counts only the category itself.
-function budgetSpentInMonth(catId, mKey, nested){
-  const ids = nested ? [catId] : categoryAndDescendantIds(catId);
-  return allExpenseEntries()
-    .filter(e=> ids.includes(e.categoryId) && monthKey(e.date)===mKey && !isReserveFundedPeriodicExpense(e))
-    .reduce((sum,e)=> sum + toEGP(e.amount, e.currency), 0);
-}
-function reserveBalanceEGP(b){
-  const acc = (b && b.reserveAccountId) ? accountById(b.reserveAccountId) : null;
-  return acc ? toEGP(accountBalance(acc), acc.currency) : 0;
-}
-function transferredToReserveInMonth(b, mKey){
-  if(!b.reserveAccountId) return 0;
-  const acc = accountById(b.reserveAccountId);
-  return activeTransactions()
-    .filter(t=> t.type==='transfer_in' && t.accountId===b.reserveAccountId && monthKey(t.date)===mKey)
-    .reduce((sum,t)=> sum + toEGP(t.amount, t.currency || (acc && acc.currency)), 0);
-}
-function monthDiffKeys(aKey, bKey){
-  const [ay,am] = aKey.split('-').map(Number), [by,bm] = bKey.split('-').map(Number);
-  return (by-ay)*12 + (bm-am);
-}
-// Shortfall = even after provisioning every remaining month up to and including the
-// due month, the reserve still cannot cover the lump. Null when on track.
-function periodicShortfall(b, mKey){
-  const target = Number(b.cycleAmount) || 0;
-  if(!(target>0) || !b.nextDueDate) return null;
-  const dueKey = monthKey(b.nextDueDate);
-  const fromKey = (b.startMonth && b.startMonth > mKey) ? b.startMonth : mKey;
-  let monthsLeft = dueKey >= fromKey ? monthDiffKeys(fromKey, dueKey) + 1 : 0;
-  // This month's provision is already inside the balance if it was transferred.
-  const prov = periodicProvision(b);
-  if(prov>0 && mKey>=fromKey && transferredToReserveInMonth(b, mKey) >= prov - 0.005){
-    monthsLeft = Math.max(0, monthsLeft - 1);
-  }
-  const projected = reserveBalanceEGP(b) + prov * monthsLeft;
-  return projected < target - 0.005 ? {shortBy: target - projected, monthsLeft, target, projected} : null;
-}
-// Reserve money already held but earmarked for periodic lumps — not free money.
-// Only balances already counted in net worth are subtracted (no double subtraction),
-// and a shared reserve account is counted once.
-function earmarkedReserveEGP(){
-  const seen = new Set(); let sum = 0;
-  DB.budgets.forEach(b=>{
-    if(!isPeriodicBudget(b) || !b.reserveAccountId || seen.has(b.reserveAccountId)) return;
-    seen.add(b.reserveAccountId);
-    const acc = accountById(b.reserveAccountId);
-    if(!acc || acc.excludeFromNetWorth) return;
-    sum += Math.max(0, toEGP(accountBalance(acc), acc.currency));
-  });
-  return sum;
-}
-// Total planned allocation for the current month: top-level operating limits plus the
-// monthly provisions of periodic budgets that have started. Subcategory monthly limits
-// are NOT added on top of their parent (the parent limit already includes children).
+// Sum of every monthly limit currently set across all budgeted categories (parents and subs
+// alike) — the user's total planned allocation for the month, compared against real income
+// on the Budgets page so they don't plan to spend more than they expect to earn.
 function totalBudgetedEGP(){
-  return budgetStatus(thisMonthKey()).budgeted;
+  return DB.budgets.reduce((s,b)=> s + (Number(b.monthlyLimit)||0), 0);
 }
 
 /* ---------------------------- REPORTS ---------------------------- */
@@ -3158,8 +3078,7 @@ function renderDashboard(){
   const liabilities = totalLiabilitiesEGP();
   const netPosition = nw - liabilities;
   const mt = monthTotals(thisMonthKey());
-  const _bst = budgetStatus(thisMonthKey());
-  const freeMoney = nw - _bst.remaining - _bst.earmarked;
+  const freeMoney = nw - budgetStatus(thisMonthKey()).remaining;
   const _nowD = new Date();
   const _prevKey = ymKey(new Date(_nowD.getFullYear(), _nowD.getMonth()-1, 1));
   const _prevDayCap = _prevKey + '-' + String(_nowD.getDate()).padStart(2,'0');
@@ -5022,7 +4941,7 @@ function budgetForecastLine(c, mKey, nested, limit, spent){
   const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
   if(dayNow>=daysInMonth) return '';
   const ids = nested ? [c.id] : categoryAndDescendantIds(c.id);
-  const entries = allExpenseEntries().filter(e=>ids.includes(e.categoryId) && !isAdjustmentCategory(e.categoryId) && !isReserveFundedPeriodicExpense(e));
+  const entries = allExpenseEntries().filter(e=>ids.includes(e.categoryId) && !isAdjustmentCategory(e.categoryId));
   let fracSum=0, fracN=0;
   for(let i=1;i<=3;i++){
     const mk = ymKey(new Date(now.getFullYear(), now.getMonth()-i, 1));
@@ -5043,124 +4962,52 @@ function budgetForecastLine(c, mKey, nested, limit, spent){
 }
 function budgetCardHTML(c, mKey, nested){
   const budget = budgetFor(c.id);
-  const periodic = isPeriodicBudget(budget);
   const limit = budget ? budget.monthlyLimit : 0;
-  const spent = budgetSpentInMonth(c.id, mKey, nested);
+  const spent = nested ? categorySelfTotal(c.id, mKey) : categorySpendInMonth(c.id, mKey);
   const avg3 = categoryAvgSpend(c.id, 3);
+  const pctRaw = limit>0 ? Math.round(spent/limit*100) : 0;
+  const pct = Math.min(100, pctRaw);
+  const over = limit>0 && spent>limit;
   const children = nested ? [] : DB.categories.filter(x=>x.parentId===c.id && x.type==='expense');
   const expanded = expandedBudgetCats.has(c.id);
-  // Periodic (sinking fund) figures
-  const prov = periodic ? periodicProvision(budget) : 0;
-  const target = periodic ? (Number(budget.cycleAmount)||0) : 0;
-  const reserveBal = periodic ? reserveBalanceEGP(budget) : 0;
-  const reserveAcc = periodic && budget.reserveAccountId ? accountById(budget.reserveAccountId) : null;
-  const shortfall = periodic ? periodicShortfall(budget, mKey) : null;
-  const pctRaw = periodic
-    ? (target>0 ? Math.round(reserveBal/target*100) : 0)
-    : (limit>0 ? Math.round(spent/limit*100) : 0);
-  const pct = Math.min(100, Math.max(0, pctRaw));
-  const over = !periodic && limit>0 && spent>limit;
-  const headMeta = periodic
-    ? `${tt('بند دوري','Periodic')} · ${tt('قسط شهري','provision')}: EGP ${fmtMoney(prov)} · ${tt('الاحتياطي','reserve')}: EGP ${fmtMoney(reserveBal)} ${tt('من','of')} EGP ${fmtMoney(target)}${budget.nextDueDate ? ` · ${tt('الاستحقاق','due')}: ${fmtDate(budget.nextDueDate)}` : ''}`
-    : `${LANG==='ar'?'هذا الشهر حتى الآن':'this month so far'}: EGP ${fmtMoney(spent)}${limit>0 ? ` ${LANG==='ar'?'من':'of'} EGP ${fmtMoney(limit)}` : ''}`;
-  const tag = periodic
-    ? (shortfall
-        ? `<span class="tag expense">${tt('الاحتياطي ناقص','Reserve short')}</span>`
-        : `<span class="tag income">${tt('بند دوري','Periodic')}</span>`)
-    : (over ? (LANG==='ar'?'<span class="tag expense">تجاوز</span>':'<span class="tag expense">Over</span>') : (limit>0?(LANG==='ar'?'<span class="tag income">ضمن الحد</span>':'<span class="tag income">On track</span>'):''));
-  const reserveOptions = `<option value="">${tt('— اختر حساب الاحتياطي —','— choose reserve account —')}</option>` +
-    DB.accounts.map(a=>`<option value="${a.id}" ${budget && budget.reserveAccountId===a.id?'selected':''}>${a.name} (${a.currency})</option>`).join('');
   return `<div class="${nested?'card':'commit-card'}" style="${nested?'padding:12px 14px;':''}">
     <div class="top">
-      <div><div class="name" style="${nested?'font-size:13px;':''}">${c.name}</div><div class="meta">${headMeta}</div></div>
+      <div><div class="name" style="${nested?'font-size:13px;':''}">${c.name}</div><div class="meta">${LANG==='ar'?'هذا الشهر حتى الآن':'this month so far'}: EGP ${fmtMoney(spent)}${limit>0 ? ` ${LANG==='ar'?'من':'of'} EGP ${fmtMoney(limit)}` : ''}</div></div>
       <div style="display:flex;align-items:center;gap:8px;">
-        ${(periodic ? target>0 : limit>0) ? `<span style="font-weight:800;font-size:${nested?'13px':'16px'};color:${periodic ? (shortfall?'var(--negative)':'var(--positive)') : (pctRaw>90?'var(--negative)':pctRaw>=70?'var(--warning)':'var(--positive)')};">${pctRaw}%</span>` : ''}
-        ${tag}
+        ${limit>0 ? `<span style="font-weight:800;font-size:${nested?'13px':'16px'};color:${pctRaw>90?'var(--negative)':pctRaw>=70?'var(--warning)':'var(--positive)'};">${pctRaw}%</span>` : ''}
+        ${over ? (LANG==='ar'?'<span class="tag expense">تجاوز</span>':'<span class="tag expense">Over</span>') : (limit>0?(LANG==='ar'?'<span class="tag income">ضمن الحد</span>':'<span class="tag income">On track</span>'):'')}
         ${!nested && children.length ? `<button class="btn ghost sm" data-toggle-budget-cat="${c.id}">${expanded ? tt('▲ إخفاء الفئات الفرعية','▲ Hide sub-categories') : tt(`▼ فئات فرعية (${children.length})`, `▼ Sub-categories (${children.length})`)}</button>` : ''}
       </div>
     </div>
-    ${periodic && target>0 ? `<div class="progress-bar"><div class="fill" style="width:${pct}%;"></div></div>
-    <div class="stats"><span>${pctRaw}% ${tt('محجوز في الاحتياطي','saved in reserve')}${reserveAcc ? ` (${reserveAcc.name})` : ''}</span><span class="num">${fmtMoney(Math.max(0,target-reserveBal))} ${tt('فاضل على الهدف','to target')}</span></div>` : ''}
-    ${!periodic && limit>0 ? `<div class="progress-bar"><div class="fill ${over?'over':''}" style="width:${pct}%;"></div></div>
+    ${limit>0 ? `<div class="progress-bar"><div class="fill ${over?'over':''}" style="width:${pct}%;"></div></div>
     <div class="stats"><span>${pctRaw}% ${LANG==='ar'?'مستخدم':'used'}</span><span class="num">${fmtMoney(Math.max(0,limit-spent))} ${LANG==='ar'?'متبقي':'left'}</span></div>` : ''}
-    ${shortfall ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(226,114,124,.12);color:var(--negative);font-size:12px;font-weight:600;">⚠ ${tt(`الاحتياطي مش هيكفي عند الاستحقاق — ناقص حوالي EGP ${fmtMoney(shortfall.shortBy)}`, `Reserve will not cover the due amount — short by about EGP ${fmtMoney(shortfall.shortBy)}`)}</div>` : ''}
-    ${periodic ? '' : budgetForecastLine(c, mKey, nested, limit, spent)}
+    ${budgetForecastLine(c, mKey, nested, limit, spent)}
     <div class="field" style="margin-top:12px;margin-bottom:6px;">
-      <label>${tt('نوع الميزانية','Budget kind')}</label>
-      <select data-budget-kind="${c.id}">
-        <option value="monthly" ${periodic?'':'selected'}>${tt('شهري','Monthly')}</option>
-        <option value="periodic" ${periodic?'selected':''}>${tt('دوري (احتياطي)','Periodic (sinking fund)')}</option>
-      </select>
-    </div>
-    ${periodic ? `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <div class="field" style="margin-bottom:6px;">
-        <label>${tt('مبلغ الدورة (جنيه)','Cycle amount (EGP)')}</label>
-        <input type="number" step="10" data-budget-cycle-amount="${c.id}" value="${budget.cycleAmount||''}" placeholder="6000">
-      </div>
-      <div class="field" style="margin-bottom:6px;">
-        <label>${tt('كل كام شهر','Every (months)')}</label>
-        <input type="number" step="1" min="1" data-budget-cycle-months="${c.id}" value="${budget.cycleMonths||''}" placeholder="3">
-      </div>
-      <div class="field" style="margin-bottom:6px;">
-        <label>${tt('حساب الاحتياطي','Reserve account')}</label>
-        <select data-budget-reserve="${c.id}">${reserveOptions}</select>
-      </div>
-      <div class="field" style="margin-bottom:6px;">
-        <label>${tt('تاريخ الاستحقاق الجاي','Next due date')}</label>
-        <input type="date" data-budget-due="${c.id}" value="${budget.nextDueDate||''}">
-      </div>
-      <div class="field" style="margin-bottom:6px;">
-        <label>${tt('يبدأ الحجز من شهر','Provision starts')}</label>
-        <input type="month" data-budget-start="${c.id}" value="${budget.startMonth||''}">
-      </div>
-    </div>
-    <div class="meta" style="margin-bottom:8px;">${tt('القسط الشهري المحجوز','Monthly provision')}: EGP ${fmtMoney(prov)} — ${tt('حوّله لحساب الاحتياطي كل شهر، وادفع منه وقت الاستحقاق','transfer it to the reserve account monthly, and pay from there when due')}</div>
-    ` : `
-    <div class="field" style="margin-top:6px;margin-bottom:6px;">
       <label>${LANG==='ar'?'الحد الشهري (جنيه)':'Monthly Limit (EGP)'}</label>
       <input type="number" step="10" data-budget-input="${c.id}" value="${limit||''}" placeholder="${LANG==='ar'?'بدون حد محدد':'no limit set'}">
     </div>
     <div class="meta" style="margin-bottom:8px;">${LANG==='ar'?'متوسط آخر 3 شهور':'Avg. last 3 months'}: EGP ${fmtMoney(avg3)}</div>
     <button class="btn ghost sm" data-suggest-budget="${c.id}" data-suggest-value="${Math.round(avg3)}">${LANG==='ar'?'استخدم المتوسط كحد':'Use average as limit'}</button>
-    `}
     ${!nested && children.length && expanded ? `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);">
       ${children.map(child=>budgetCardHTML(child, mKey, true)).join('')}
     </div>` : ''}
   </div>`;
 }
-// Budget position for the month. Operating part: top-level monthly limits only — a
-// subcategory's own limit is shown on its card but already lives inside the parent
-// limit, so adding both would double-count. Periodic part: this month's provision for
-// every started periodic budget, minus what was already transferred to its reserve
-// this month. Money already spent has left the balances, so only the REMAINING amount
-// is still a claim on the money you hold.
+// Budget position for the month, built on the SAME per-budget math as the budget cards
+// (limit - spent, never below 0; sub-categories use their own spend, top-level ones include children).
+// Money already spent has already left the balances, so only the REMAINING budget is still a claim on
+// the money you hold: that is what gets compared with "total money you have".
 function budgetStatus(mKey){
-  let operatingBudgeted = 0, operatingRemaining = 0, provisionTotal = 0, provisionDue = 0;
-  const shortfalls = [];
+  let budgeted = 0, remaining = 0;
   DB.budgets.forEach(b=>{
-    const cat = categoryById(b.categoryId);
-    if(!cat) return;
-    if(isPeriodicBudget(b)){
-      const sf = periodicShortfall(b, mKey);
-      if(sf) shortfalls.push(Object.assign({budget:b, category:cat}, sf));
-      if(!periodicStarted(b, mKey)) return;
-      const prov = periodicProvision(b);
-      provisionTotal += prov;
-      provisionDue += Math.max(0, prov - transferredToReserveInMonth(b, mKey));
-      return;
-    }
-    if(cat.parentId) return;
     const limit = Number(b.monthlyLimit) || 0;
     if(!(limit > 0)) return;
-    operatingBudgeted += limit;
-    operatingRemaining += Math.max(0, limit - budgetSpentInMonth(cat.id, mKey, false));
+    const cat = categoryById(b.categoryId);
+    const spent = cat ? (cat.parentId ? categorySelfTotal(cat.id, mKey) : categorySpendInMonth(cat.id, mKey)) : 0;
+    budgeted += limit;
+    remaining += Math.max(0, limit - spent);
   });
-  const budgeted = operatingBudgeted + provisionTotal;
-  const remaining = operatingRemaining + provisionDue;
-  return {budgeted, remaining, spentWithin: budgeted - remaining,
-          operatingBudgeted, operatingRemaining, provisionTotal, provisionDue,
-          earmarked: earmarkedReserveEGP(), shortfalls};
+  return {budgeted, remaining, spentWithin: budgeted - remaining};
 }
 function renderBudgetsSummaryStrip(mKey){
   const strip = document.getElementById('budgets-summary-strip');
@@ -5172,35 +5019,21 @@ function renderBudgetsSummaryStrip(mKey){
   const diff = income - budgeted;
   const overBudgeted = budgeted > income;
   const overOwned = st.remaining > 0 && st.remaining > owned;
-  // Money you hold that no budget has claimed yet: after operating budgets still to
-  // spend, this month's untransferred periodic provisions, and reserve balances
-  // already earmarked for future lumps. Negative = claims exceed what you hold.
-  const free = owned - st.remaining - st.earmarked;
+  // Money you hold that no budget has claimed yet. Negative = the budgets still to be spent need more than you have.
+  const free = owned - st.remaining;
   // Alert: what is STILL left to spend from the budgets is more money than the user actually owns.
   let alertEl = document.getElementById('budgets-alert');
   if(!alertEl){ alertEl = document.createElement('div'); alertEl.id = 'budgets-alert'; strip.parentNode.insertBefore(alertEl, strip); }
-  // Red alerts only for real problems: remaining claims exceed money held, free money
-  // is negative, or a periodic reserve cannot cover its lump by the due date.
-  const alertSections = [];
-  if(overOwned || free < 0){
-    alertSections.push(`<div class="budget-alert-title">${tt('المتبقي من ميزانياتك أكبر من اللي تملكه فعلاً','What is left in your budgets is more than you actually own')}</div>
+  if(overOwned){
+    alertEl.className = 'budget-alert'; alertEl.setAttribute('role','alert');
+    alertEl.innerHTML = `<div class="budget-alert-ico">⚠</div><div>
+      <div class="budget-alert-title">${tt('المتبقي من ميزانياتك أكبر من اللي تملكه فعلاً','What is left in your budgets is more than you actually own')}</div>
       <div class="budget-alert-sub">
         <span>${tt('المتبقي','Left')} <bdi dir="ltr" class="num">EGP ${fmtMoney(st.remaining)}</bdi></span>
-        <span>${tt('احتياطي محجوز','Earmarked reserve')} <bdi dir="ltr" class="num">EGP ${fmtMoney(st.earmarked)}</bdi></span>
         <span>${tt('فلوسك','You have')} <bdi dir="ltr" class="num">EGP ${fmtMoney(owned)}</bdi></span>
-        <span>${tt('العجز','Short by')} <bdi dir="ltr" class="num">EGP ${fmtMoney(Math.abs(free))}</bdi></span>
-      </div>`);
-  }
-  st.shortfalls.forEach(sf=>{
-    alertSections.push(`<div class="budget-alert-title">${tt('احتياطي بند دوري مش هيكفي','A periodic reserve will not cover its lump')}: ${sf.category.name}</div>
-      <div class="budget-alert-sub">
-        <span>${tt('الناقص','Short by')} <bdi dir="ltr" class="num">EGP ${fmtMoney(sf.shortBy)}</bdi></span>
-        <span>${tt('الاستحقاق','Due')} ${fmtDate(sf.budget.nextDueDate)}</span>
-      </div>`);
-  });
-  if(alertSections.length){
-    alertEl.className = 'budget-alert'; alertEl.setAttribute('role','alert');
-    alertEl.innerHTML = `<div class="budget-alert-ico">⚠</div><div>${alertSections.join('')}</div>`;
+        <span>${tt('العجز','Short by')} <bdi dir="ltr" class="num">EGP ${fmtMoney(st.remaining-owned)}</bdi></span>
+      </div>
+    </div>`;
   } else { alertEl.className = ''; alertEl.innerHTML = ''; alertEl.removeAttribute('role'); }
   const f = (v)=> fmtMoney(v);
   const cards = [
@@ -5209,19 +5042,19 @@ function renderBudgetsSummaryStrip(mKey){
      f: tt('مجموع أرصدة حساباتك','Sum of your account balances'),
      tip: tt('الحسابات المستبعدة من صافي الثروة مش محسوبة','Accounts excluded from net worth are not counted')},
     {l: tt('المتبقي من الميزانيات','Left in budgets'), v: st.remaining, c: overOwned ? 'var(--negative)' : 'var(--text)', warn: overOwned,
-     f: tt('متبقي تشغيلي + قسط احتياطي لسه ما اتحولش','Operating left + periodic provision not yet transferred'), n: `${f(st.operatingRemaining)} + ${f(st.provisionDue)}`,
-     tip: tt('لكل بند تشغيلي: الحد − المصروف منه (أقل قيمة صفر)، زائد أقساط البنود الدورية المستحقة هذا الشهر','Per operating budget: limit − spent (never below 0), plus this month\'s periodic provisions still due')},
+     f: tt('الميزانيات − اللي اتصرف منها','Budgets − what was spent from them'), n: `${f(budgeted)} − ${f(st.spentWithin)}`,
+     tip: tt('لكل بند: الحد − المصروف منه (أقل قيمة صفر)، ثم الجمع','Per budget: limit − spent (never below 0), then summed')},
     {l: free < 0 ? tt('عجز بعد الميزانيات','Shortfall after budgets') : tt('فلوس حرّة بعد الميزانيات','Free money after budgets'),
      v: Math.abs(free), c: free < 0 ? 'var(--negative)' : 'var(--positive)', result: free < 0 ? 'neg' : 'pos', warn: free < 0,
-     f: tt('فلوسك − المتبقي − الاحتياطي المحجوز','Money you have − Left in budgets − earmarked reserve'), n: `${f(owned)} − ${f(st.remaining)} − ${f(st.earmarked)}`},
+     f: tt('فلوسك − المتبقي من الميزانيات','Money you have − Left in budgets'), n: `${f(owned)} − ${f(st.remaining)}`},
     // ── row 2: budgets vs this month's income ──
     {l: tt('دخل الشهر الحالي','This month\'s income'), v: income, c: 'var(--positive)',
      f: tt('مجموع الدخل المسجل هذا الشهر','Sum of income recorded this month')},
-    {l: tt('إجمالي المحدد في الميزانية','Total set in budgets'), v: budgeted, c: overBudgeted ? 'var(--warning)' : 'var(--text)',
-     f: tt('حدود تشغيلية + أقساط بنود دورية','Operating limits + periodic provisions'), n: `${f(st.operatingBudgeted)} + ${f(st.provisionTotal)}`,
+    {l: tt('إجمالي المحدد في الميزانية','Total set in budgets'), v: budgeted, c: overBudgeted ? 'var(--negative)' : 'var(--text)',
+     f: tt('مجموع حدود كل البنود','Sum of all budget limits'),
      sub: st.spentWithin>0 ? tt('اتصرف منها','Spent') + ' EGP ' + f(st.spentWithin) : ''},
     {l: overBudgeted ? tt('تجاوزت الدخل بـ','Over income by') : tt('متبقي من الدخل غير مخصص','Unallocated income left'),
-     v: Math.abs(diff), c: overBudgeted ? 'var(--warning)' : 'var(--positive)', result: overBudgeted ? '' : 'pos',
+     v: Math.abs(diff), c: overBudgeted ? 'var(--negative)' : 'var(--positive)', result: overBudgeted ? 'neg' : 'pos',
      f: tt('الدخل − إجمالي الميزانيات','Income − Total set in budgets'), n: `${f(income)} − ${f(budgeted)}`}
   ];
   strip.innerHTML = cards.map(s=>`<div class="card bsum-card${s.result ? ' bsum-result '+s.result : ''}${s.warn ? ' warn' : ''}"${s.tip ? ` title="${s.tip}"` : ''}>
@@ -5243,24 +5076,12 @@ function renderBudgets(){
   document.getElementById('budgets-grid').innerHTML = topExpenseCats.map(c=>budgetCardHTML(c, mKey, false)).join('');
 }
 document.getElementById('view-budgets').addEventListener('change', e=>{
-  const ds = e.target.dataset;
-  const catId = ds.budgetInput || ds.budgetKind || ds.budgetCycleAmount || ds.budgetCycleMonths || ds.budgetReserve || ds.budgetDue || ds.budgetStart;
+  const catId = e.target.dataset.budgetInput;
   if(!catId) return;
+  const val = Number(e.target.value) || 0;
   let b = budgetFor(catId);
-  if(!b){ b = {id: uid('bud'), categoryId: catId, monthlyLimit: 0}; DB.budgets.push(b); }
-  if(ds.budgetInput) b.monthlyLimit = Number(e.target.value) || 0;
-  else if(ds.budgetKind){
-    b.kind = e.target.value === 'periodic' ? 'periodic' : 'monthly';
-    if(b.kind === 'periodic'){
-      if(!b.cycleMonths) b.cycleMonths = 3;
-      if(!b.startMonth) b.startMonth = thisMonthKey();
-    }
-  }
-  else if(ds.budgetCycleAmount) b.cycleAmount = Number(e.target.value) || 0;
-  else if(ds.budgetCycleMonths) b.cycleMonths = Math.max(1, Number(e.target.value) || 1);
-  else if(ds.budgetReserve) b.reserveAccountId = e.target.value || null;
-  else if(ds.budgetDue) b.nextDueDate = e.target.value || null;
-  else if(ds.budgetStart) b.startMonth = e.target.value || null;
+  if(!b){ b = {id: uid('bud'), categoryId: catId, monthlyLimit: val}; DB.budgets.push(b); }
+  else b.monthlyLimit = val;
   saveDB(); renderBudgets();
   if(budgetStatus(thisMonthKey()).remaining > netWorthEGP()){
     toast(tt('تنبيه: المتبقي من الميزانيات أكبر من إجمالي فلوسك الفعلية','Heads up: what is left in your budgets exceeds the total money you actually have'));
